@@ -1,0 +1,25 @@
+{
+  "name": "code212-access",
+  "version": "2.0.0",
+  "private": true,
+  "type": "module",
+  "description": "CODE 212 ACCESS — multilingual static demo with Chromium-rendered PDF authorizations",
+  "scripts": {
+    "build": "echo 'CODE 212 ACCESS static demo — no root build step'",
+    "dev": "python -m http.server 4173",
+    "check": "node --check js/i18n.js && node --check js/app.js",
+    "pdf:test": "node scripts/test-pdf.mjs",
+    "qa": "npm run check && npm run i18n:check && playwright test",
+    "i18n:check": "node scripts/check-i18n.mjs",
+    "react:build": "npm --prefix apps/react run build"
+  },
+  "dependencies": {
+    "@sparticuz/chromium": "^149.0.0",
+    "puppeteer-core": "^25.2.1"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.58.0",
+    "eslint": "^9.39.0",
+    "prettier": "^3.7.0"
+  }
+}

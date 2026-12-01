@@ -1,0 +1,7 @@
+node_modules
+apps/react/node_modules
+apps/react/dist
+tests
+test-results
+playwright-report
+*.log

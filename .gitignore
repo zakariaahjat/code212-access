@@ -1,17 +1,13 @@
-# Generated QA artifacts (not part of the static demo)
-/AUT-2026-0001_v2.pdf
-/AUT-2026-0001_v2_preview.png
-/qr.png
-/tmp_attached_pdf.png
-
-# Local PDF tooling (not needed by the browser demo)
-/build_authorization_pdf.py
-/validate_authorization_pdf.py
-
-# Vercel / environment / OS files
+node_modules/
 .vercel/
-.env
-.env.*
+dist/
+test-results/
+playwright-report/
 *.log
 .DS_Store
-Thumbs.db
+apps/react/node_modules/
+apps/react/dist/
+
+# Environment / local secrets (never commit)
+.env
+.env.*
