@@ -517,3 +517,38 @@ main.p-4>p.mb-5{color:var(--mu)}
   th,td{padding:.5rem .45rem}
   .hero-btn2,.hero-actions .btn2{justify-content:center}
 }
+/* ===== Multilingual support — English / Français / العربية ===== */
+.lang-sel{appearance:none;-webkit-appearance:none;min-height:34px;border:1px solid #d5dbe8;border-radius:999px;background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%237C6B78' stroke-width='2.4' stroke-linecap='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") no-repeat right .65rem center;padding:.35rem 1.8rem .35rem .75rem;font-size:.76rem;font-weight:700;color:var(--tx);cursor:pointer;letter-spacing:.02em}
+.lang-sel:hover{border-color:var(--pri);color:var(--pri)}
+.lang-sel:focus{outline:2px solid #AF348555;outline-offset:2px}
+html[dir="rtl"],html[dir="rtl"] body{direction:rtl}
+html[dir="rtl"] body,html[dir="rtl"] input,html[dir="rtl"] select,html[dir="rtl"] textarea,html[dir="rtl"] .in{font-family:"Noto Naskh Arabic","Segoe UI",Tahoma,Arial,sans-serif}
+html[dir="rtl"] .sb{right:0;left:auto}
+html[dir="rtl"] .nv:hover{transform:translateX(-4px)}
+html[dir="rtl"] .dd{left:0;right:auto;transform-origin:top left}
+html[dir="rtl"] #ts{left:1rem;right:auto;align-items:flex-start}
+html[dir="rtl"] #ts>div.card.toast{border-left-width:0;border-right-width:4px;border-right-style:solid}
+html[dir="rtl"] .top .ml-auto,html[dir="rtl"] .ml-auto{margin-left:0!important;margin-right:auto!important}
+html[dir="rtl"] .mr-auto{margin-right:0!important;margin-left:auto!important}
+html[dir="rtl"] .text-right{text-align:left!important}
+html[dir="rtl"] .text-left{text-align:right!important}
+html[dir="rtl"] .explore svg,html[dir="rtl"] .hero-actions .arrow svg{transform:scaleX(-1)}
+html[dir="rtl"] .lang-sel{background-position:left .65rem center;padding:.35rem .75rem .35rem 1.8rem}
+html[dir="rtl"] th{text-align:right}
+html[dir="rtl"] .cert b,html[dir="rtl"] .cert span,html[dir="rtl"] .hero-card-line,html[dir="rtl"] code,html[dir="rtl"] pre{unicode-bidi:plaintext}
+@media(max-width:1023px){
+  html[dir="rtl"] .sb{right:-270px;left:auto}
+  html[dir="rtl"] .sb.open{right:0;left:auto}
+}
+@media(max-width:767px){
+  html[dir="rtl"] .top .dd{left:-.25rem;right:auto}
+  .lang-sel{font-size:.72rem;padding-left:1.5rem;padding-right:.6rem}
+}
+
+/* RTL overflow and Arabic reading comfort */
+html[dir="rtl"],html[dir="rtl"] body{overflow-x:clip}
+html[dir="rtl"] p,html[dir="rtl"] li,html[dir="rtl"] td,html[dir="rtl"] .section-sub{line-height:1.75}
+html[dir="rtl"] h1,html[dir="rtl"] h2,html[dir="rtl"] h3,html[dir="rtl"] .hero-title,html[dir="rtl"] .section-title{line-height:1.35}
+/* Mirror the button shimmer so its negative offset stays inside the viewport in RTL */
+html[dir="rtl"] .btn::after,html[dir="rtl"] .btn2::after,html[dir="rtl"] .btn3::after{left:auto;right:-130%;transform:skewX(20deg)}
+html[dir="rtl"] .btn:hover::after,html[dir="rtl"] .btn2:hover::after,html[dir="rtl"] .btn3:hover::after{left:auto;right:140%}
