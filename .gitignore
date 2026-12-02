@@ -1,13 +1,22 @@
 node_modules/
 .vercel/
+.env
+.env.local
+.env.*
+.env.*.local
+AUT-2026-0001_v2.pdf
+AUT-2026-0001_v2_preview.png
+tmp_attached_pdf.png
+qr.png
 dist/
 test-results/
 playwright-report/
 *.log
 .DS_Store
+Thumbs.db
 apps/react/node_modules/
 apps/react/dist/
-
-# Environment / local secrets (never commit)
-.env
-.env.*
+# Legacy local PDF prototypes and one-off extraction notes
+build_authorization_pdf.py
+validate_authorization_pdf.py
+apps/react/src/lib/icons_raw.txt

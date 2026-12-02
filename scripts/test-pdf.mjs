@@ -6,8 +6,15 @@ import { buildPdf, closeBrowser, pdfFilename } from '../server/pdf.mjs'
 const outDir = path.join(os.tmpdir(), 'code212-pdf-tests')
 await mkdir(outDir, { recursive: true })
 
-const qrBytes = await readFile(path.resolve('qr.png'))
-const qr = `data:image/png;base64,${qrBytes.toString('base64')}`
+// qr.png is an optional local preview asset; the template also renders a
+// placeholder when no QR data URL is supplied.
+let qr = ''
+try {
+  const qrBytes = await readFile(path.resolve('qr.png'))
+  qr = `data:image/png;base64,${qrBytes.toString('base64')}`
+} catch {
+  console.log('qr.png not found — testing the PDF template without an embedded QR image.')
+}
 
 const strings = {
   kingdom: 'ROYAUME DU MAROC · UNIVERSITÉ CADI AYYAD',

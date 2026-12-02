@@ -5,6 +5,7 @@ import { LG } from '../logos.js'
 import { NAV, RO, ST, SV, myN_ } from '../lib/core.js'
 import { useApp } from '../lib/store.jsx'
 import { LangSwitch, tr } from '../lib/i18n.jsx'
+import { useFeatures, applyScenario, SCENARIOS, Consent, Tour, usePrivacyMask } from '../lib/features.jsx'
 import Dashboard from './app/Dashboard.jsx'
 import Requests from './app/Requests.jsx'
 import RequestDetail from './app/RequestDetail.jsx'
@@ -17,16 +18,27 @@ import Settings from './app/Settings.jsx'
 import Done from './app/Done.jsx'
 
 export function Shell({ title, sub, cr = [], children }) {
-  const { db, U, DD, setDD, SBc, setSBc, login, logout, go } = useApp()
+  const { db, U, DD, setDD, SBc, setSBc, login, logout, go, save, toast } = useApp()
+  const feat = useFeatures()
   const nav = useNavigate()
   const loc = useLocation()
   const [sq, setSq] = useState('')
   const [sres, setSres] = useState([])
   const [mobOpen, setMobOpen] = useState(false)
+  usePrivacyMask(feat.mask, [loc.pathname, db])
   const navItems = NAV[U.role]
   const un = myN_(db, U).filter(n => !n.read).length
   const cur = loc.pathname.split('/')[2] || 'dash'
   const navIcon = { dash: 'grid', new: 'plus', requests: 'fileText', auths: 'shieldCheck', notifs: 'bell', profile: 'user', settings: 'settings' }
+  const applyScn = v => {
+    if (!v) return
+    const ndb = JSON.parse(JSON.stringify(db))
+    const res = applyScenario(ndb, U, v)
+    if (!res) return
+    save(ndb)
+    nav(res.target)
+    toast('Scenario loaded: ' + tr(res.label))
+  }
 
   const onSearch = v => {
     setSq(v)
@@ -36,7 +48,9 @@ export function Shell({ title, sub, cr = [], children }) {
   }
   const closeMob = () => setMobOpen(false)
 
-  return <div className="flex min-h-screen">
+  return <>
+    <a className="skip-link" href="#main-content">{tr('Skip to content')}</a>
+    <div className="flex min-h-screen">
     <aside id="sb" className={`sb ${SBc ? 'col' : ''} ${mobOpen ? 'open' : ''}`}>
       <div className="p-4 flex items-center justify-between gap-3 text-white">
         <img className="logo-hover" src={SBc ? LG.mark : LG.l212} alt="CODE 212" style={{ height: 34, maxWidth: '100%', cursor: 'pointer' }} onClick={() => { nav('/app/dash'); closeMob() }} />
@@ -58,6 +72,9 @@ export function Shell({ title, sub, cr = [], children }) {
         </div>
         <span className="bdg b-amber hidden md:inline">Demo mode</span>
         <div className="ml-auto flex gap-2 items-center">
+          <div className="scn"><label className="scn-lbl" htmlFor="c212scn">{tr('Demo scenario')}</label><select id="c212scn" className="lang-sel scn-sel" aria-label={tr('Demo scenario')} value="" onChange={e => applyScn(e.target.value)}><option value="">{tr('Scenario…')}</option>{SCENARIOS.map(s => <option key={s[0]} value={s[0]}>{tr(s[1])}</option>)}</select></div>
+          <button className="btn2 icon-btn" onClick={feat.toggleTheme} aria-label={tr('Toggle dark mode')} title={tr('Toggle dark mode')}><I name={feat.theme === 'dark' ? 'sun' : 'moon'} size={16} /></button>
+          <button className={`btn2 icon-btn ${feat.mask ? 'on' : ''}`} onClick={feat.toggleMask} aria-label={tr('Mask personal data')} title={tr('Mask personal data')}><I name="eye" size={16} /></button>
           <LangSwitch />
           <div className="relative">
             <button className="btn2" onClick={() => setDD(DD == 'n' ? '' : 'n')}><I name="bell" size={17} />{un ? <> <b className="text-[#D94A55]">{un}</b></> : ''}</button>
@@ -69,14 +86,17 @@ export function Shell({ title, sub, cr = [], children }) {
           </div>
         </div>
       </header>
-      <main className="p-4 lg:p-8">
+      <main id="main-content" className="p-4 lg:p-8">
         <div className="text-xs text-slate-500 mb-1">Home › {cr.map((c, i) => <span key={i}>{i ? ' › ' : ''}{Array.isArray(c) ? <a className="cursor-pointer text-[#AF3485]" onClick={() => nav('/app/' + c[0])}>{c[1]}</a> : c}</span>)}</div>
         <h1 className="text-2xl font-bold">{title}</h1>
         <p className="text-sm text-slate-500 mb-5">{sub}</p>
+        {loc.pathname.endsWith('/dash') && <Tour role={U.role} nav={nav} />}
         {children}
       </main>
     </div>
-  </div>
+    </div>
+    <Consent />
+  </>
 }
 
 export function Denied() { const { U } = useApp(); const nav = useNavigate(); return <Shell title="Access denied" sub="" cr={['Denied']}><div className="card text-center p-12"><div className="ic-xl"><I name="lock" size={40} /></div><h2 className="font-bold text-lg mt-2">Access denied</h2><p className="text-sm text-slate-500">Your role ({RO[U.role]}) cannot access this resource. The attempt was logged.</p><button className="btn mt-4" onClick={() => nav('/app/dash')}>Back to dashboard</button></div></Shell> }

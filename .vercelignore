@@ -1,7 +1,13 @@
 node_modules
-apps/react/node_modules
-apps/react/dist
+apps
 tests
 test-results
 playwright-report
+.github
 *.log
+*.pdf
+*_preview.png
+qr.png
+tmp_attached_pdf.png
+build_authorization_pdf.py
+validate_authorization_pdf.py

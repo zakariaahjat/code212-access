@@ -5,6 +5,7 @@ import { LG } from '../logos.js'
 import { useApp } from '../lib/store.jsx'
 import { SV, fd, stA, rq_ } from '../lib/core.js'
 import { tr, locale } from '../lib/i18n.jsx'
+import { copyToken, copyLink, share, printProof, VerifyTimeline } from '../lib/features.jsx'
 
 export default function Verify() {
   const { token } = useParams()
@@ -32,7 +33,8 @@ export default function Verify() {
         <div className="text-center"><div className="pop ic-xl"><I name={C[1]} size={40} /></div><h3 className="font-bold text-lg" style={{ color: C[0] }}>{C[2]}</h3><p className="text-xs text-slate-500 mt-1">Scanned/verified on {presented}</p></div>
         <div className="mt-4 rounded-xl p-3 text-sm" style={{ background: C[0] + '12', border: '1px solid ' + C[0] + '30' }}><div className="flex items-center gap-2 font-semibold" style={{ color: C[0] }}><I name="clock" size={15} /> Expiry: {expTxt}</div></div>
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-2 text-sm mt-4">{rows.map(([k, v]) => <div key={k} className="py-2 border-b border-slate-100"><div className="text-slate-500 text-xs">{k}</div><div className="font-semibold break-words">{String(v)}</div></div>)}</div>
-        <p className="text-[11px] text-slate-400 mt-4">Verification page for testing/demo. The QR code is not an electronic signature.</p>
+        <VerifyTimeline db={db} auth={a} request={r} />
+        <p className="text-[11px] text-slate-400 mt-4 no-print">Verification page for testing/demo. The QR code is not an electronic signature.</p>
       </div>
     }
   }
@@ -45,6 +47,12 @@ export default function Verify() {
       <div className="mt-3 text-xs text-slate-500">Demo tokens:</div>
       <div className="flex gap-1 flex-wrap mt-1">{demo}<button className="btn2" style={{ padding: '.25rem .7rem', minHeight: 32 }} onClick={() => nav('/verify/invalid-token')}>Not found</button></div>
     </div>
+    {a && <div className="verify-actions no-print">
+      <button className="btn2" onClick={() => copyToken(t)}><I name="copy" size={15} /> {tr('Copy token')}</button>
+      <button className="btn2" onClick={() => copyLink(t)}><I name="link" size={15} /> {tr('Copy link')}</button>
+      <button className="btn2" onClick={() => share(t)}><I name="share" size={15} /> {tr('Share')}</button>
+      <button className="btn2" onClick={() => printProof()}><I name="fileText" size={15} /> {tr('Print proof')}</button>
+    </div>}
     {res}
     <div className="text-center mt-5"><a className="text-sm cursor-pointer" style={{ color: '#AF3485' }} onClick={() => nav('/')}><I name="arrowLeft" size={15} /> Back to portal</a><img src={LG.uca} alt="UCA" style={{ height: 64, margin: '14px auto 0' }} /></div>
   </div>

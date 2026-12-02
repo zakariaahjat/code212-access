@@ -7,6 +7,7 @@ import { useApp } from '../../lib/store.jsx'
 import { ST, SV, RO, fd, my_, myN_, stA, T, D } from '../../lib/core.js'
 import { SBadge } from '../../components/ui.jsx'
 import { tr, useI18n } from '../../lib/i18n.jsx'
+import { StudentPanel, StaffPanel } from '../../lib/features.jsx'
 
 export default function Dashboard() {
   const { db, U, setAF, setF } = useApp()
@@ -35,6 +36,7 @@ export default function Dashboard() {
     const m = my_(db, U), n = s => m.filter(r => s.includes(r.status)).length, as = db.auths.filter(a => m.some(r => r.id == a.rid) && stA(a) == 'active').length
     return <Shell title="Dashboard" sub="Your access requests at a glance" cr={['Dashboard']}>
       <div className="dash-welcome mb-4"><div className="dw-left"><span className="dw-logo"><img src={LG.uca} alt="UCA" /></span><span className="dw-text"><b>Welcome, {U.name.split(' ')[0]}</b><span className="dw-sub">{U.email} · {m[0]?.uni || 'Université Cadi Ayyad'}</span></span></div><button className="btn dw-btn" onClick={() => nav('/app/new')}><I name="plus" size={16} /> New access request</button></div>
+      <StudentPanel db={db} U={U} nav={nav} />
       <div className="grid grid-cols-2 lg:grid-cols-5 gap-3 mb-4">{[['Total', m.length], ['In progress', n(['SUB', 'REV', 'CMP', 'V212', 'SG', 'VP'])], ['Approved', n(['ISS'])], ['Rejected', n(['REJ'])], ['Active authorizations', as]].map(k => <div className="card p-4" key={k[0]}><div className="text-2xl font-bold cnt" data-n={k[1]}>0</div><div className="text-xs text-slate-500">{k[0]}</div></div>)}</div>
       <div className="grid lg:grid-cols-3 gap-4">
         <div className="card lg:col-span-2 ov"><div className="p-4 font-bold">Request history</div><table><thead><tr><th>Ref</th><th>Service</th><th>Status</th><th>Updated</th><th></th></tr></thead><tbody>{m.map(r => <tr key={r.id} className="rw"><td><b>{r.id}</b></td><td>{SV[r.svc]}</td><td><SBadge s={r.status} /></td><td>{fd(r.upd)}</td><td><a className="cursor-pointer" style={{ color: '#AF3485' }} onClick={() => nav('/app/request/' + r.id)}>View</a></td></tr>)}</tbody></table></div>
@@ -54,6 +56,7 @@ export default function Dashboard() {
   const kp = (k) => { if (k[2] == 'a') nav('/app/auths'); else if (k[2] == 's') { setAF('soon'); nav('/app/auths') } else { setF({ q: '', st: '', uni: '', svc: '', own: '', sort: 'created', dir: -1, pg: 1, sel: [], spec: '', ...k[2] }); nav('/app/requests') } }
 
   return <Shell title="Dashboard" sub={RO[U.role] + ' workspace'} cr={['Dashboard']}>
+    <StaffPanel db={db} setF={setF} nav={nav} />
     <div className={`card p-4 mb-4 ${act_.length ? 'border-[#AF3485]' : ''}`}><div className="font-bold mb-2">{RO[U.role]} — {act_.length} request(s) awaiting your action</div>{act_.slice(0, 5).map(r => <div key={r.id} className="flex justify-between text-sm border-t py-2 gap-2"><span><b>{r.id}</b> · {r.fn} {r.ln} <SBadge s={r.status} /></span><button className="btn" onClick={() => nav('/app/request/' + r.id)}>Process</button></div>)}{!act_.length && <p className="text-sm text-slate-500">Nothing pending for your role.</p>}</div>
     <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 mb-4">{K_.map(k => <div className="card kpi p-4" key={k[0]} onClick={() => kp(k)}><div className="text-2xl font-bold cnt" data-n={k[1]}>0</div><div className="text-xs text-slate-500">{k[0]}</div></div>)}</div>
     <div className="grid lg:grid-cols-3 gap-4 mb-4">

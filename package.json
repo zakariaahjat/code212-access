@@ -6,8 +6,8 @@
   "description": "CODE 212 ACCESS — multilingual static demo with Chromium-rendered PDF authorizations",
   "scripts": {
     "build": "echo 'CODE 212 ACCESS static demo — no root build step'",
-    "dev": "python -m http.server 4173",
-    "check": "node --check js/i18n.js && node --check js/app.js",
+    "dev": "node scripts/serve.mjs",
+    "check": "node --check js/i18n.js && node --check js/app.js && node --check js/features.js",
     "pdf:test": "node scripts/test-pdf.mjs",
     "qa": "npm run check && npm run i18n:check && playwright test",
     "i18n:check": "node scripts/check-i18n.mjs",

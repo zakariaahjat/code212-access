@@ -4,6 +4,7 @@ import { Shell } from '../AppShell.jsx'
 import { I } from '../../lib/icons.jsx'
 import { useApp } from '../../lib/store.jsx'
 import { SV, TD, pad, FDB, readFile } from '../../lib/core.js'
+import { QualityPanel } from '../../lib/features.jsx'
 
 const REQ = k => !['lab'].includes(k)
 
@@ -62,6 +63,7 @@ export default function NewRequest() {
       <div className="flex items-center gap-1 sm:gap-2 mb-6 overflow-x-auto pb-1">{step}</div>
       <h3 className="font-bold mb-4">Step {s + 1} — {w[s][0]}</h3>
       {b}
+      {s == 4 && <QualityPanel files={W.f} />}
       <div className="flex justify-between mt-6 flex-wrap gap-2">
         <button className="btn2" disabled={!s} style={s ? {} : { opacity: .4 }} onClick={wp}><I name="arrowLeft" size={15} /> Previous</button>
         <div className="flex gap-2 flex-wrap justify-end"><button className="btn2" onClick={() => saveDraft()}>Save draft</button>{s < 5 ? <button className="btn" onClick={wn}>Next <I name="arrowRight" size={15} /></button> : <button className="btn" onClick={wsub}>Submit request</button>}</div>

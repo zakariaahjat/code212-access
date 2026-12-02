@@ -67,6 +67,12 @@ export function StoreProvider({ children }) {
   const log = (ndb, a, res, ok = 1) => { const u = URef.current; ndb.audit.unshift({ d: TD() + ' ' + new Date().toTimeString().slice(0, 5), u: u ? u.name : 'Public visitor', a, res: res || '—', ok }) }
   const notify = (ndb, to, cat, t, rid) => { ndb.notifs.unshift({ id: Date.now() + Math.random(), to, cat, t, rid, d: TD(), read: 0 }) }
 
+  useEffect(() => {
+    const h = e => toast(e.detail && e.detail.m, e.detail && e.detail.e)
+    window.addEventListener('c212toast', h)
+    return () => window.removeEventListener('c212toast', h)
+  }, []) // eslint-disable-line
+
   const login = (id) => { const u = dbRef.current.users.find(x => x.id == id); if (!u) return; LS.setItem(UK, id); setUid(id); upd(ndb => { log(ndb, 'Demo sign-in (' + RO[u.role] + ')') }); setDD(''); go('/app/dash') }
   const logout = () => { LS.removeItem(UK); setUid(''); setDD(''); go('/') }
   const resetDemo = async () => { if (!confirm(tr('Reset all demo data?'))) return; await FDB.clear(); const ndb = seed(); setDb(ndb); saveLS(ndb); LS.removeItem('c212d'); LS.removeItem('c212f'); setW({ s: 0, d: {}, f: {}, e: {}, ok: 0 }); toast('Demo data reset'); go('/app/dash') }
