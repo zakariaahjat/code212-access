@@ -1,6 +1,6 @@
 import React, { createContext, useContext, useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate, useLocation } from 'react-router-dom'
-import { D, TD, K, UK, LS, RND, TOK, ST, AS, SV, RO, NAV, CAN_AUTH, seed, FDB, readFile, fd, stA, pad, vurl, qrU, rq_, au_, nm_, myN_, my_ } from './core'
+import { D, TD, K, UK, LS, RND, TOK, ST, AS, SV, RO, NAV, CAN_AUTH, LV, seed, FDB, readFile, fd, stA, pad, vurl, qrU, rq_, au_, nm_, myN_, my_ } from './core'
 import { LG } from '../logos.js'
 import { tr } from './i18n.jsx'
 
@@ -18,7 +18,10 @@ export function StoreProvider({ children }) {
       const raw = LS.getItem(K)
       if (raw) {
         const parsed = JSON.parse(raw)
-        if (parsed && parsed.users && parsed.reqs && parsed.cfg) return parsed
+        if (parsed && parsed.users && parsed.reqs && parsed.cfg) {
+          if (parsed.ref && JSON.stringify(parsed.ref.levels) === JSON.stringify(['Licence 3', 'Master 1', 'Master 2', 'Doctorat'])) parsed.ref.levels = LV
+          return parsed
+        }
       }
     } catch (e) {}
     return seed()
