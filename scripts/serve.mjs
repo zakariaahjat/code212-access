@@ -1,9 +1,12 @@
 // Minimal static file server for local QA and Playwright (works on Windows, macOS and CI).
+// It also exposes /api/pdf through the same Chromium renderer used in production,
+// so Arabic PDFs are correctly shaped during local development.
 import http from 'node:http'
 import { createReadStream, statSync } from 'node:fs'
 import { extname, join, normalize, sep } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { dirname } from 'node:path'
+import { buildPdf, pdfFilename } from '../server/pdf.mjs'
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..')
 const port = Number(process.env.PORT || 4173)
@@ -14,8 +17,59 @@ const types = {
   '.woff': 'font/woff', '.woff2': 'font/woff2', '.ttf': 'font/ttf', '.pdf': 'application/pdf', '.txt': 'text/plain; charset=utf-8'
 }
 
-http.createServer((req, res) => {
+const json = (res, status, body) => {
+  const payload = JSON.stringify(body)
+  res.writeHead(status, {
+    'content-type': 'application/json; charset=utf-8',
+    'content-length': Buffer.byteLength(payload),
+    'cache-control': 'no-store',
+    'access-control-allow-origin': '*',
+    'access-control-allow-methods': 'POST, OPTIONS',
+    'access-control-allow-headers': 'Content-Type'
+  })
+  res.end(payload)
+}
+
+async function handlePdf(req, res) {
+  if (req.method === 'OPTIONS') {
+    res.writeHead(204, {
+      'access-control-allow-origin': '*',
+      'access-control-allow-methods': 'POST, OPTIONS',
+      'access-control-allow-headers': 'Content-Type'
+    })
+    return res.end()
+  }
+  if (req.method !== 'POST') return json(res, 405, { error: 'Method not allowed' })
+
+  try {
+    const chunks = []
+    for await (const chunk of req) chunks.push(chunk)
+    let payload = JSON.parse(Buffer.concat(chunks).toString('utf8') || '{}')
+    if (!payload || !payload.id) return json(res, 400, { error: 'Missing authorization id' })
+
+    const started = Date.now()
+    const pdf = await buildPdf(payload)
+    res.writeHead(200, {
+      'content-type': 'application/pdf',
+      'content-disposition': `attachment; filename="${pdfFilename(payload)}"`,
+      'content-length': pdf.length,
+      'cache-control': 'no-store',
+      'access-control-allow-origin': '*',
+      'access-control-allow-methods': 'POST, OPTIONS',
+      'access-control-allow-headers': 'Content-Type',
+      'x-pdf-engine': 'chromium-puppeteer',
+      'x-pdf-duration-ms': String(Date.now() - started)
+    })
+    return res.end(pdf)
+  } catch (error) {
+    console.error('[CODE212] local chromium pdf failed', error)
+    return json(res, 500, { error: error?.message || String(error) })
+  }
+}
+
+http.createServer(async (req, res) => {
   let path = decodeURIComponent((req.url || '/').split('?')[0])
+  if (path === '/api/pdf' || path === '/api/pdf/') return handlePdf(req, res)
   if (path === '/' || path.endsWith('/')) path += 'index.html'
   const file = normalize(join(root, path))
   if (!file.startsWith(root + sep) && file !== root) { res.writeHead(403).end('Forbidden'); return }

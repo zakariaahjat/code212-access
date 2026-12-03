@@ -135,7 +135,7 @@ The scenario switcher is a preview tool only. Use the normal decision panels to 
 
 ## PDF authorizations
 
-Production PDFs are rendered by Chromium through `puppeteer-core`:
+Production and `npm run dev` PDFs are rendered by Chromium through `puppeteer-core`:
 
 - On Vercel, `@sparticuz/chromium` provides the serverless Chromium binary.
 - Locally, the server looks for installed Chrome/Edge, or uses `CHROME_PATH` when set.
@@ -175,7 +175,7 @@ The endpoint is stateless. It accepts a JSON authorization payload, requires at 
 
 Errors are JSON. Missing `id` returns `400`, non-POST methods return `405`, and rendering failures return `500`. CORS is open for demo use.
 
-The local static dev server does not host the serverless endpoint. Use `npm run pdf:test` to exercise the Chromium renderer directly, or `vercel dev` to run the API locally. In plain `npm run dev`, the UI falls back to jsPDF when `/api/pdf` is unavailable.
+`npm run dev` hosts this endpoint locally through the same Chromium renderer as production, so Arabic PDFs keep their Noto Naskh shaping. A plain static server such as `python -m http.server 4173` does not host `/api/pdf`; in that case the UI falls back to the browser jsPDF renderer. That fallback mirrors the RTL layout and rasterizes Arabic text, but use `npm run dev` for the exact Chromium typography.
 
 ## Local data and privacy
 
@@ -257,4 +257,4 @@ Deployment notes:
 - Keep `@sparticuz/chromium` and `puppeteer-core` in root `dependencies`; they are required by the PDF function.
 - `vercel.json` allows up to 60 seconds for the PDF function and sets long-lived caching for `assets/`, plus short-lived caching for `js/` and `css/`.
 - `.vercelignore` excludes the React app, tests, generated PDFs/PNGs, and legacy ReportLab prototype scripts from the deployment. They remain available locally.
-- When editing local CSS/JS, bump the corresponding `?v=` query strings in `index.html` together so browsers and Vercel pick up the new files. Current core assets use `?v=35`; unchanged assets remain at `?v=24`.
+- When editing local CSS/JS, bump the corresponding `?v=` query strings in `index.html` together so browsers and Vercel pick up the new files. `js/app.js` and `js/i18n.js` currently use `?v=36`; unchanged assets remain on their existing versions.

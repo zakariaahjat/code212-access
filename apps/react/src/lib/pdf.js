@@ -11,9 +11,12 @@ export async function generatePDFLocal(db, id, toast) {
     const W = 210, H = 297, M = 15.5, CW = W - 2 * M, BH = 88.2
     const fdf = d => d ? new Date(d + 'T00:00:00').toLocaleDateString(locale(), { day: '2-digit', month: 'long', year: 'numeric' }) : '—'
     const DARK = [28, 10, 26], PLUM = [160, 42, 120], INK = [31, 41, 55], MUT = [107, 114, 128], BORD = [229, 231, 235], GREEN = [21, 128, 61], CARD = [250, 247, 250], OBG = [255, 247, 237], OB = [253, 186, 116], OI = [154, 52, 18]
-    const txt = (s, x, y, size, font = 'normal', color = INK, align = 'left') => pdfTxt(p, s, x, y, size, font, color, align)
+    const RTL = (document.documentElement.lang || '').startsWith('ar')
+    const mx = (x, w = 0) => RTL ? W - x - w : x
+    const txt = (s, x, y, size, font = 'normal', color = INK, align = 'left') => { if (RTL) { x = mx(x); align = align === 'left' ? 'right' : align === 'right' ? 'left' : align } return pdfTxt(p, s, x, y, size, font, color, align) }
     const fit = (s, maxW, size, font = 'normal', min = 6.4) => pdfFit(p, s, maxW, size, font, min)
-    const rbox = (x, y, w, h, fill, stroke = BORD, r = 3.5, lw = .25) => { p.setFillColor(...fill); p.setDrawColor(...stroke); p.setLineWidth(lw); p.roundedRect(x, y, w, h, r, r, 'FD') }
+    const rbox = (x, y, w, h, fill, stroke = BORD, r = 3.5, lw = .25) => { x = mx(x, w); p.setFillColor(...fill); p.setDrawColor(...stroke); p.setLineWidth(lw); p.roundedRect(x, y, w, h, r, r, 'FD') }
+    const rul = (x1, y1, x2, y2) => p.line(mx(x1), y1, mx(x2), y2)
     const imgEl = src => new Promise(res => { const i = new Image(); if (/^https?:/i.test(src) && !src.startsWith(location.origin)) i.crossOrigin = 'anonymous'; i.onload = () => res(i); i.onerror = () => res(null); i.src = src })
     const logoFit = async (img, cx, cy, opt = {}) => { if (!img) return; const iw = img.naturalWidth || img.width, ih = img.naturalHeight || img.height; let w, h; if (opt.w) { w = opt.w; h = w * ih / iw } else { h = opt.h; w = h * iw / ih } p.addImage(img, cx - w / 2, cy - h / 2, w, h, undefined, 'FAST') }
     // 1. HERO
@@ -36,30 +39,30 @@ export async function generatePDFLocal(db, id, toast) {
     txt(r.uni, M, top + 19.1, 10.2, 'normal', MUT)
     const rows = [[tr("N° d'autorisation"), a.id + ' (v' + a.ver + ')'], [tr('Référence demande'), r.id], [tr('Service(s)'), tr(SV[a.svc])], [tr('Délivrée le'), fdf(a.issued)]]
     let ry = top + 27.2; const rh = 9.5; p.setDrawColor(...BORD); p.setLineWidth(.21)
-    rows.forEach(([k, v]) => { txt(k, M, ry + 6, 8.8, 'normal', MUT); txt(v, M + 46.6, ry + 6, 9.4, 'bold', INK); p.line(M, ry + 8.5, M + leftW, ry + 8.5); ry += rh })
+    rows.forEach(([k, v]) => { txt(k, M, ry + 6, 8.8, 'normal', MUT); txt(v, M + 46.6, ry + 6, 9.4, 'bold', INK); rul(M, ry + 8.5, M + leftW, ry + 8.5); ry += rh })
     const qrBottom = top; const qrH = 64.2; rbox(rightX, qrBottom, rightW, qrH, CARD, BORD, 3.5, .25)
-    const qrSize = 39.5, qrX = rightX + (rightW - qrSize) / 2, qrY = qrBottom + 15.9; p.addImage(qrU(vurl(a), 8), 'GIF', qrX, qrY, qrSize, qrSize, undefined, 'FAST')
+    const qrSize = 39.5, qrX = rightX + (rightW - qrSize) / 2, qrY = qrBottom + 15.9; p.addImage(qrU(vurl(a), 8), 'GIF', mx(qrX, qrSize), qrY, qrSize, qrSize, undefined, 'FAST')
     txt(tr('Scanner pour vérifier'), rightX + rightW / 2, qrBottom + 8.8, 8.6, 'normal', MUT, 'center')
     // 4. VALIDITY
     const valTop = qrBottom + qrH + 6.3, valH = 32.5; rbox(M, valTop, CW, valH, [255, 255, 255], BORD, 3.5, .25)
     txt(tr('PÉRIODE DE VALIDITÉ'), M + 6.3, valTop + 7.1, 8.4, 'bold', MUT)
     txt(tr('DÉBUT'), M + 6.3, valTop + 18.3, 7.8, 'bold', MUT); txt(fdf(a.from), M + 6.3, valTop + 26.5, 13, 'bold', INK)
     txt(tr('FIN'), M + CW - 6.3, valTop + 18.3, 7.8, 'bold', MUT, 'right'); txt(fdf(a.to), M + CW - 6.3, valTop + 26.5, 13, 'bold', INK, 'right')
-    const ly = valTop + 21.2, gh = 10.9; p.setDrawColor(...PLUM); p.setLineWidth(.56); p.line(M + 52.9, ly, W / 2 - gh, ly); p.line(W / 2 + gh, ly, M + CW - 52.9, ly)
+    const ly = valTop + 21.2, gh = 10.9; p.setDrawColor(...PLUM); p.setLineWidth(.56); rul(M + 52.9, ly, W / 2 - gh, ly); rul(W / 2 + gh, ly, M + CW - 52.9, ly)
     const dd = Math.max(0, Math.round((new Date(a.to) - new Date(a.from)) / 864e5)), dm = Math.round(dd / 30.44), dur = dm >= 1 ? dm + ' ' + tr('mois') : dd + ' ' + tr('jours'); txt(dur, W / 2, ly + 1.1, 8.6, 'bold', PLUM, 'center')
     // 5. VERIFICATION
     const verY = valTop + valH + 8.5; txt(tr('VÉRIFICATION'), M, verY, 8.4, 'bold', MUT)
-    const url = vurl(a); p.setFont('helvetica', 'normal'); p.setFontSize(fit(url, CW, 8.2)); p.setTextColor(...INK); p.text(url, M, verY + 5.6)
+    const url = vurl(a); p.setFont('helvetica', 'normal'); p.setFontSize(fit(url, CW, 8.2)); p.setTextColor(...INK); p.text(url, RTL ? W - M : M, verY + 5.6, { align: RTL ? 'right' : 'left' })
     // 6. DEMO NOTICE
     const nTop = verY + 11.3, nH = 20.5; rbox(M, nTop, CW, nH, OBG, OB, 3.5, .32)
     txt(tr('DOCUMENT DE DÉMONSTRATION'), M + 5.6, nTop + 7.4, 10.2, 'bold', OI)
     const nl = tr("Signature simulée – ceci n'est pas une autorisation officielle. (Demo document – simulated signature.)")
     txt(nl, M + 5.6, nTop + 14.1, fit(nl, CW - 11.3, 8.4, 'normal', 7), 'normal', OI)
     // 7. FOOTER
-    const fl = nTop + nH + 9.2; p.setDrawColor(...BORD); p.setLineWidth(.25); p.line(M, fl, W - M, fl)
+    const fl = nTop + nH + 9.2; p.setDrawColor(...BORD); p.setLineWidth(.25); rul(M, fl, W - M, fl)
     await logoFit(await imgEl(LG.uca), M + 7.8, fl + 13.4, { h: 18.3 })
     await logoFit(await imgEl(LG.men), W - M - 9.5, fl + 13.4, { h: 15.5 })
-    txt(a.id + ' · Code 212', W / 2, fl + 9.5, 8.2, 'bold', MUT, 'center'); txt('Université Cadi Ayyad – Marrakech', W / 2, fl + 15.2, 8.2, 'normal', MUT, 'center')
+    txt(a.id + ' · Code 212', W / 2, fl + 9.5, 8.2, 'bold', MUT, 'center'); txt(tr('Université Cadi Ayyad – Marrakech'), W / 2, fl + 15.2, 8.2, 'normal', MUT, 'center')
     try { p.save(a.id + '.pdf') } catch (e) { try { const blob = p.output('blob'); const u = URL.createObjectURL(blob); const l = document.createElement('a'); l.href = u; l.download = a.id + '.pdf'; document.body.append(l); l.click(); l.remove(); setTimeout(() => URL.revokeObjectURL(u), 4000) } catch (e2) { console.error('[CODE212] pdf save failed', e2); throw e2 } }
     toast('PDF generated')
   } catch (e) { console.error('[CODE212] pdf failed', e); toast('PDF generation failed: ' + (e?.message || e), 1) }
@@ -84,7 +87,7 @@ const PDF_T_KEYS = {
   days: 'jours',
   verification: 'VÉRIFICATION',
   demoDoc: 'DOCUMENT DE DÉMONSTRATION',
-  demoNotice: "Signature simulée – ceci n'est pas une autorisation officielle.",
+  demoNotice: "Signature simulée – ceci n'est pas une autorisation officielle. (Demo document – simulated signature.)",
   simulatedVisa: 'Visa simulé · CODE 212',
   city: 'Université Cadi Ayyad – Marrakech',
   footerNote: 'Frontend demo — simulated signature and verification.'
