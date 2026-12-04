@@ -95,7 +95,29 @@ export const fd = d => d ? new Date(d).toLocaleDateString(locale(), { day: '2-di
 export const stA = a => a.st == 'active' && a.to < TD() ? 'expired' : a.st;
 export const pad = (n, l) => String(n).padStart(l, '0');
 export const vurl = a => location.href.split('#')[0] + '#/verify/' + a.token;
+export const sigUrl = (a, key) => location.href.split('#')[0] + '?sign=' + key + '#/verify/' + a.token;
 export const qrU = (t, c = 4) => { try { const q = window.qrcode(0, 'M'); q.addData(t); q.make(); return q.createDataURL(c, 2) } catch (e) { const s = '<svg xmlns="http://www.w3.org/2000/svg" width="120" height="120"><rect width="120" height="120" rx="12" fill="#fff"/><rect x="8" y="8" width="104" height="104" rx="8" fill="none" stroke="#AF3485" stroke-width="3" stroke-dasharray="8 6"/><text x="60" y="66" text-anchor="middle" font-family="sans-serif" font-size="14" fill="#AF3485">QR</text></svg>'; return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(s) } };
+
+/* Student-facing three-state privacy model. Never exposes staff identity or internal stages. */
+export const STU_STATE = { wait: ['Not working on it', 'slate'], work: ['In progress', 'indigo'], done: ['Completed', 'green'] };
+export const stuState = r => !r ? 'wait' : ['ISS', 'REJ'].includes(r.status) ? 'done' : ['REV', 'CMP', 'V212', 'SG', 'VP'].includes(r.status) ? 'work' : 'wait';
+export const stuNote = r => stuState(r) == 'done' ? 'Processing is complete.' : stuState(r) == 'work' ? 'Your request is being processed.' : 'Your request has been received and is awaiting processing.';
+
+/* Official signatories. A signature is valid only when the matching approval transition exists.
+   Director approves V212 -> SG, SG approves SG -> VP, VP approves VP -> ISS. */
+export const SIG_ROLES = [
+  { key: 'director', label: 'Director Code 212', ok: h => h.from == 'V212' && ['SG', 'ISS'].includes(h.to) },
+  { key: 'sg', label: 'Secretary General', ok: h => h.from == 'SG' && ['VP', 'ISS'].includes(h.to) },
+  { key: 'vp', label: 'Vice President', ok: h => h.from == 'VP' && h.to == 'ISS' }
+];
+export function signaturesFor(r) {
+  if (!r || !Array.isArray(r.hist)) return [];
+  const out = SIG_ROLES.map(s => {
+    const h = r.hist.slice().reverse().find(x => x && s.ok(x));
+    return h ? { key: s.key, label: s.label, date: h.d } : null;
+  });
+  return out.every(Boolean) ? out : [];
+}
 export const rq_ = (db, id) => db.reqs.find(r => r.id == id);
 export const au_ = (db, id) => db.auths.find(a => a.id == id);
 export const nm_ = (db, a) => { const r = rq_(db, a.rid); return r ? r.fn + ' ' + r.ln : '' };

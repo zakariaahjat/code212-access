@@ -4,8 +4,8 @@ import { Shell } from '../AppShell.jsx'
 import { I } from '../../lib/icons.jsx'
 import { LG } from '../../logos.js'
 import { useApp } from '../../lib/store.jsx'
-import { ST, SV, RO, fd, my_, myN_, stA, T, D } from '../../lib/core.js'
-import { SBadge } from '../../components/ui.jsx'
+import { ST, SV, RO, fd, my_, myN_, stA, T, D, stuState } from '../../lib/core.js'
+import { SBadge, StuBadge } from '../../components/ui.jsx'
 import { tr, useI18n } from '../../lib/i18n.jsx'
 import { StudentPanel, StaffPanel } from '../../lib/features.jsx'
 
@@ -33,16 +33,16 @@ export default function Dashboard() {
   }, [stu, db, nav, setF, lang])
 
   if (stu) {
-    const m = my_(db, U), n = s => m.filter(r => s.includes(r.status)).length, as = db.auths.filter(a => m.some(r => r.id == a.rid) && stA(a) == 'active').length
+    const m = my_(db, U), n = s => m.filter(r => s.includes(r.status)).length, ns = k => m.filter(r => stuState(r) == k).length, as = db.auths.filter(a => m.some(r => r.id == a.rid) && stA(a) == 'active').length
     return <Shell title="Dashboard" sub="Your access requests at a glance" cr={['Dashboard']}>
       <div className="dash-welcome mb-4"><div className="dw-left"><span className="dw-logo"><img src={LG.uca} alt="UCA" /></span><span className="dw-text"><b>Welcome, {U.name.split(' ')[0]}</b><span className="dw-sub">{U.email} · {m[0]?.uni || 'Université Cadi Ayyad'}</span></span></div><button className="btn dw-btn" onClick={() => nav('/app/new')}><I name="plus" size={16} /> New access request</button></div>
       <StudentPanel db={db} U={U} nav={nav} />
-      <div className="grid grid-cols-2 lg:grid-cols-5 gap-3 mb-4">{[['Total', m.length], ['In progress', n(['SUB', 'REV', 'CMP', 'V212', 'SG', 'VP'])], ['Approved', n(['ISS'])], ['Rejected', n(['REJ'])], ['Active authorizations', as]].map(k => <div className="card p-4" key={k[0]}><div className="text-2xl font-bold cnt" data-n={k[1]}>0</div><div className="text-xs text-slate-500">{k[0]}</div></div>)}</div>
+      <div className="grid grid-cols-2 lg:grid-cols-5 gap-3 mb-4">{[['Total', m.length], ['Not working on it', ns('wait')], ['In progress', ns('work')], ['Completed', ns('done')], ['Active authorizations', as]].map(k => <div className="card p-4" key={k[0]}><div className="text-2xl font-bold cnt" data-n={k[1]}>0</div><div className="text-xs text-slate-500">{k[0]}</div></div>)}</div>
       <div className="grid lg:grid-cols-3 gap-4">
-        <div className="card lg:col-span-2 ov"><div className="p-4 font-bold">Request history</div><table><thead><tr><th>Ref</th><th>Service</th><th>Status</th><th>Updated</th><th></th></tr></thead><tbody>{m.map(r => <tr key={r.id} className="rw"><td><b>{r.id}</b></td><td>{SV[r.svc]}</td><td><SBadge s={r.status} /></td><td>{fd(r.upd)}</td><td><a className="cursor-pointer" style={{ color: '#AF3485' }} onClick={() => nav('/app/request/' + r.id)}>View</a></td></tr>)}</tbody></table></div>
+        <div className="card lg:col-span-2 ov"><div className="p-4 font-bold">Request history</div><table><thead><tr><th>Ref</th><th>Service</th><th>Status</th><th>Updated</th><th></th></tr></thead><tbody>{m.map(r => <tr key={r.id} className="rw"><td><b>{r.id}</b></td><td>{SV[r.svc]}</td><td><StuBadge r={r} /></td><td>{fd(r.upd)}</td><td><a className="cursor-pointer" style={{ color: '#AF3485' }} onClick={() => nav('/app/request/' + r.id)}>View</a></td></tr>)}</tbody></table></div>
         <div className="space-y-4">
           <div className="card p-4"><b>Recent notifications</b>{myN_(db, U).slice(0, 3).map(n => <div key={n.id} className="text-sm border-t mt-2 pt-2 cursor-pointer" onClick={() => nav(n.rid ? '/app/request/' + n.rid : '/app/notifs')}>{n.t}<div className="text-xs text-slate-400">{fd(n.d)}</div></div>)}</div>
-          <div className="card p-4"><b>Recent activity</b>{m.flatMap(r => r.hist).sort((a, b) => b.d > a.d ? 1 : -1).slice(0, 4).map((h, i) => <div key={i} className="text-xs border-t mt-2 pt-2">{h.t}<div className="text-slate-400">{fd(h.d)}</div></div>)}</div>
+          <div className="card p-4"><b>Recent activity</b>{m.slice().sort((a, b) => b.upd > a.upd ? 1 : -1).slice(0, 4).map(r => <div key={r.id} className="text-xs border-t mt-2 pt-2 flex justify-between gap-2"><span><b>{r.id}</b> <StuBadge r={r} /></span><span className="text-slate-400">{fd(r.upd)}</span></div>)}{!m.length && <p className="text-sm text-slate-500 mt-2">No activity yet.</p>}</div>
         </div>
       </div>
     </Shell>

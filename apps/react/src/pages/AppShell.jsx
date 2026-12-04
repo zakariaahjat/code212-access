@@ -4,6 +4,7 @@ import { I } from '../lib/icons.jsx'
 import { LG } from '../logos.js'
 import { NAV, RO, ST, SV, myN_ } from '../lib/core.js'
 import { useApp } from '../lib/store.jsx'
+import { StuBadge } from '../components/ui.jsx'
 import { LangSwitch, tr } from '../lib/i18n.jsx'
 import { useFeatures, applyScenario, SCENARIOS, Consent, Tour, usePrivacyMask } from '../lib/features.jsx'
 import Dashboard from './app/Dashboard.jsx'
@@ -68,7 +69,7 @@ export function Shell({ title, sub, cr = [], children }) {
         <button className="btn2 lg:hidden" onClick={() => setMobOpen(v => !v)}><I name="menu" size={18} /></button>
         <div className="relative flex-1 max-w-md">
           <input className="in" placeholder="Search requests…" value={sq} onChange={e => onSearch(e.target.value)} />
-          {sq && <div id="sr">{sres.length ? <div className="card dd p-2" style={{ left: 0, right: 'auto' }}>{sres.map(r => <div key={r.id} className="p-2 rounded-lg hover:bg-slate-50 cursor-pointer text-sm" onClick={() => { nav('/app/request/' + r.id); setSq(''); setSres([]) }}><b>{r.id}</b> · {r.fn} {r.ln} <span className={`bdg b-${ST[r.status][1]}`}>{tr(ST[r.status][0])}</span></div>)}</div> : <div className="card dd p-3 text-sm text-slate-500" style={{ left: 0, right: 'auto' }}>No results</div>}</div>}
+          {sq && <div id="sr">{sres.length ? <div className="card dd p-2" style={{ left: 0, right: 'auto' }}>{sres.map(r => <div key={r.id} className="p-2 rounded-lg hover:bg-slate-50 cursor-pointer text-sm" onClick={() => { nav('/app/request/' + r.id); setSq(''); setSres([]) }}><b>{r.id}</b> · {r.fn} {r.ln} {U.role == 'student' ? <StuBadge r={r} /> : <span className={`bdg b-${ST[r.status][1]}`}>{tr(ST[r.status][0])}</span>}</div>)}</div> : <div className="card dd p-3 text-sm text-slate-500" style={{ left: 0, right: 'auto' }}>No results</div>}</div>}
         </div>
         <span className="bdg b-amber hidden md:inline">Demo mode</span>
         <div className="ml-auto flex gap-2 items-center">

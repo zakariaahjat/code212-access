@@ -4,7 +4,7 @@
    dark mode, privacy, consent, tour) to the React app without changing the
    existing routes, storage keys or workflow. All data stays local. */
 import React, { useEffect, useState } from 'react'
-import { LS, D, TD, ST, stA, fd, my_, myN_, RND, SV } from './core'
+import { LS, D, TD, ST, STU_STATE, stuState, stA, fd, my_, myN_, RND, SV } from './core'
 import { tr } from './i18n.jsx'
 import { I, IP } from './icons.jsx'
 
@@ -177,7 +177,7 @@ export function StudentPanel({ db, U, nav }) {
   const days = auth ? Math.ceil((new Date(auth.to + 'T23:59:59') - Date.now()) / 864e5) : null
   const missing = open ? open.docs.filter(d => d.st != 'ok') : []
   return <div className="grid lg:grid-cols-3 gap-4 mb-4">
-    <div className="card p-4 ring-card"><div className="ring" style={{ '--p': String(pct) }}><div><b>{pct}%</b><span>{tr('complete')}</span></div></div><div className="min-w-0"><div className="lbl">{tr('Current request')}</div><b>{open ? open.id : tr('No open request')}</b><div className="text-xs text-slate-500 mt-1">{open ? tr(ST[open.status][0]) : tr('Start a new request to see your progress here.')}</div>{open ? <button className="btn2 mt-2" onClick={() => nav('/app/request/' + open.id)}>{tr('Continue')}</button> : <button className="btn mt-2" onClick={() => nav('/app/new')}>{tr('New request')}</button>}</div></div>
+    <div className="card p-4 ring-card"><div className="ring" style={{ '--p': String(pct) }}><div><b>{pct}%</b><span>{tr('complete')}</span></div></div><div className="min-w-0"><div className="lbl">{tr('Current request')}</div><b>{open ? open.id : tr('No open request')}</b><div className="text-xs text-slate-500 mt-1">{open ? tr(STU_STATE[stuState(open)][0]) : tr('Start a new request to see your progress here.')}</div>{open ? <button className="btn2 mt-2" onClick={() => nav('/app/request/' + open.id)}>{tr('Continue')}</button> : <button className="btn mt-2" onClick={() => nav('/app/new')}>{tr('New request')}</button>}</div></div>
     <div className="card p-4"><div className="lbl">{tr('Missing documents')}</div>{missing.length ? missing.map(d => <div key={d.kind} className="check-row bad"><I name="alert" size={15} /><span>{tr(d.kind)}</span></div>) : <div className="check-row ok"><I name="checkCircle" size={15} /><span>{tr('All required documents are compliant')}</span></div>}<div className="lbl mt-3">{tr('Checklist')}</div><div className={`check-row ${m.length ? 'ok' : ''}`}><I name={m.length ? 'checkCircle' : 'circle'} size={15} /><span>{tr('Request submitted')}</span></div><div className={`check-row ${auth ? 'ok' : ''}`}><I name={auth ? 'checkCircle' : 'circle'} size={15} /><span>{tr('Authorization issued')}</span></div></div>
     <div className="card p-4"><div className="lbl">{tr('Deadline countdown')}</div>{days === null ? <p className="text-sm text-slate-500">{tr('No active authorization.')}</p> : <><div className={`countdown ${days <= 15 ? 'soon' : ''}`}><b>{Math.max(0, days)}</b><span>{tr('days remaining')}</span></div><div className="text-xs text-slate-500 mt-2">{tr('Expires on')} {fd(auth.to)} · {auth.id}</div><button className="btn2 mt-2" onClick={() => nav('/app/auth/' + auth.id)}>{tr('Open authorization')}</button></>}</div>
   </div>

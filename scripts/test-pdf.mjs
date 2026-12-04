@@ -35,6 +35,7 @@ const strings = {
   verification: 'VÉRIFICATION',
   demoDoc: 'DOCUMENT DE DÉMONSTRATION',
   demoNotice: "Signature simulée – ceci n'est pas une autorisation officielle.",
+  signatures: 'Signatures authentifiées',
   simulatedVisa: 'Visa simulé · CODE 212',
   city: 'Université Cadi Ayyad – Marrakech',
   footerNote: 'Frontend demo — simulated signature and verification.'
@@ -53,6 +54,11 @@ const base = {
   issued: '2025-12-01',
   qr,
   verification: 'https://code212-access.vercel.app/#/verify/kkvnsrn3u54tdusaw8gnrbnj',
+  signatures: [
+    { label: 'Director Code 212', qr, date: '2025-11-20' },
+    { label: 'Secretary General', qr, date: '2025-11-21' },
+    { label: 'Vice President', qr, date: '2025-11-22' }
+  ],
   vp: true
 }
 

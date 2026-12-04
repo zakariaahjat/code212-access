@@ -98,7 +98,7 @@ async function getBrowser() {
 function template(payload, assets) {
   const {
     id, rid, ver = 1, token, beneficiary, university, service,
-    from, to, issued, qr, lang = 'en', vp = true, strings = {}
+    from, to, issued, qr, lang = 'en', vp = true, strings = {}, signatures = []
   } = payload
   const rtl = lang === 'ar'
   const locale = rtl ? 'ar-MA-u-nu-latn' : lang === 'fr' ? 'fr-FR' : 'en-GB'
@@ -146,6 +146,12 @@ function template(payload, assets) {
   .validity .value{font-size:12.5pt;font-weight:700;margin-top:1mm;color:#111827}
   .validity .line{flex:1;height:.6mm;background:linear-gradient(90deg,#E9EAF0,#AF3485 22%,#AF3485 78%,#E9EAF0);position:relative;border-radius:99mm}
   .validity .duration{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);background:#fff;border:.4mm solid #AF3485;color:#AF3485;border-radius:99mm;padding:1mm 3mm;font-size:8.4pt;font-weight:700;white-space:nowrap}
+  .signatures{margin-top:5mm;border:.25mm solid #E5E7EB;border-radius:3mm;padding:3mm;display:grid;grid-template-columns:repeat(3,1fr);gap:2.6mm;background:#fff}
+  .sig-title{grid-column:1/-1;font-size:8pt;font-weight:700;color:#6B7280;letter-spacing:.1em;text-transform:uppercase;margin-bottom:.4mm}
+  .sig-card{text-align:center;border:.2mm solid #F1E4EC;border-radius:2mm;padding:2mm 1.6mm;background:linear-gradient(160deg,#FCFAFC,#F8F3F8)}
+  .sig-card img{width:15.5mm;height:15.5mm;display:block;margin:0 auto 1mm;background:#fff;border-radius:1mm}
+  .sig-label{font-size:7.4pt;font-weight:700;color:#111827;line-height:1.3}
+  .sig-date{font-size:6.8pt;color:#6B7280;margin-top:.5mm}
   .verification{margin-top:6mm}
   .verification .url{font-size:8pt;color:#374151;word-break:break-all;line-height:1.5;margin-top:1.4mm}
   .notice{margin-top:5mm;border:.35mm solid #FED7AA;background:#FFF7ED;border-radius:3mm;padding:3.4mm 4mm;color:#9A3412}
@@ -171,6 +177,8 @@ function template(payload, assets) {
   html[dir="rtl"] .validity .value{font-size:11.5pt;line-height:1.6}
   html[dir="rtl"] .notice p{line-height:1.7;font-size:8pt}
   html[dir="rtl"] .duration{transform:translate(50%,-50%)}
+  html[dir="rtl"] .sig-title{letter-spacing:0;text-transform:none}
+  html[dir="rtl"] .sig-label{line-height:1.5}
   html[dir="rtl"] .qr-card{order:2}
   html[dir="rtl"] .identity-main{order:1}
 </style>
@@ -217,6 +225,15 @@ function template(payload, assets) {
         <div class="value">${esc(date(to, locale))}</div>
       </div>
     </div>
+
+    ${Array.isArray(signatures) && signatures.length === 3 ? `<div class="signatures">
+      <div class="sig-title">${t('signatures', 'Signatures authentifiées')}</div>
+      ${signatures.map(s => `<div class="sig-card">
+        ${s.qr ? `<img src="${esc(s.qr)}" alt="">` : ''}
+        <div class="sig-label">${esc(s.label || '')}</div>
+        <div class="sig-date">${esc(date(s.date, locale))}</div>
+      </div>`).join('')}
+    </div>` : ''}
 
     <div class="verification">
       <div class="eyebrow">${t('verification', 'VÉRIFICATION')}</div>

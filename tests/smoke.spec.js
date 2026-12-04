@@ -33,6 +33,21 @@ test('scenario switcher drives every demo state', async ({ page }) => {
   }
 })
 
+test('student sees a simplified status and three unique signature QR codes', async ({ page }) => {
+  await login(page)
+  await page.selectOption('#c212scn', 'issued')
+  await page.goto('/index.html#/app/request/ACC-2026-90001')
+  await expect(page.locator('#main-content')).toContainText('Completed')
+  await expect(page.locator('#main-content')).not.toContainText('Imane Tazi')
+  await expect(page.locator('#main-content')).not.toContainText('Workflow history')
+  await page.goto('/index.html#/app/auth/AUT-2026-9001')
+  const sigs = page.locator('.cert img[alt="Director Code 212"], .cert img[alt="Secretary General"], .cert img[alt="Vice President"]')
+  await expect(sigs).toHaveCount(3)
+  const srcs = await sigs.evaluateAll(imgs => imgs.map(i => i.getAttribute('src')))
+  expect(new Set(srcs).size).toBe(3)
+  await expect(page.locator('.cert')).not.toContainText('Pr. Rachid Amrani')
+})
+
 test('public verification exposes actions and timeline', async ({ page }) => {
   await page.goto('/index.html#/verify/kkvnsrn3u54tdusaw8gnrbnj')
   await expect(page.locator('.verify-actions')).toBeVisible()

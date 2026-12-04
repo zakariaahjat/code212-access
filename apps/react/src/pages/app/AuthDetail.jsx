@@ -4,11 +4,12 @@ import { Shell, Denied } from '../AppShell.jsx'
 import { I } from '../../lib/icons.jsx'
 import { LG } from '../../logos.js'
 import { useApp } from '../../lib/store.jsx'
-import { SV, fd, stA, rq_, au_, CAN_AUTH, vurl, qrU, pad, D, TD } from '../../lib/core.js'
+import { SV, fd, stA, rq_, au_, CAN_AUTH, vurl, qrU, sigUrl, signaturesFor, pad, D, TD } from '../../lib/core.js'
 import { ABadge } from '../../components/ui.jsx'
 import { generatePDF } from '../../lib/pdf.js'
 
 function CertPreview({ a, r, db }) {
+  const sigs = signaturesFor(r)
   return <div className="cert">
     <div className="flex justify-between items-start gap-3">
       <div className="flex items-center gap-3 flex-wrap"><img src={LG.men} style={{ height: 58 }} /><img src={LG.uca} style={{ height: 58 }} /><img src={LG.mark} style={{ height: 28 }} /></div>
@@ -16,6 +17,7 @@ function CertPreview({ a, r, db }) {
     </div>
     <h3 className="font-bold text-center my-3">Autorisation d'accès au Centre Code 212 et/ou à la Bibliothèque numérique</h3>
     <div className="grid grid-cols-2 gap-x-4 gap-y-1"><b>N° autorisation</b><span>{a.id} (v{a.ver})</span><b>Réf. demande</b><span>{r.id}</span><b>Bénéficiaire</b><span>{r.fn} {r.ln}</span><b>Établissement</b><span>{r.uni}</span><b>Service(s)</b><span>{SV[a.svc]}</span><b>Validité</b><span>{fd(a.from)} to {fd(a.to)}</span><b>Délivrée le</b><span>{fd(a.issued)}</span></div>
+    {sigs.length ? <div className="mt-3 grid grid-cols-3 gap-2 border-t pt-2">{sigs.map(s => <div key={s.key} className="text-center"><img src={qrU(sigUrl(a, s.key), 2)} width="56" height="56" alt={s.label} className="mx-auto bg-white p-1 rounded border" /><div className="text-[9px] font-semibold leading-tight mt-1">{s.label}</div><div className="text-[8px] text-slate-500">{fd(s.date)}</div></div>)}</div> : null}
     <p className="mt-3 text-[11px] text-slate-500">Usage strictement académique. Respect du règlement intérieur. Vérification : {vurl(a)}<br />Visa: Centre Code 212 · Secrétariat général{db.cfg.vp ? ' · Vice-présidence' : ''} (simulated signature)</p>
   </div>
 }
@@ -82,7 +84,7 @@ export default function AuthDetail() {
     <div className="grid lg:grid-cols-3 gap-4">
       <div className="lg:col-span-2 space-y-4">
         <div className="card p-5"><div className="flex justify-between flex-wrap gap-2 mb-3"><b>Document preview</b><div className="flex gap-2"><button className="btn" onClick={() => generatePDF(db, a.id, toast)}>Download PDF</button><button className="btn2" onClick={qrm}>QR code</button></div></div><CertPreview a={a} r={r} db={db} /></div>
-        <div className="card p-5"><h3 className="font-bold mb-3">Version history</h3>{vs.map(v => <div key={v.id}><div className="flex justify-between text-sm border-t py-2 gap-2 flex-wrap"><span><b>v{v.ver}</b> {v.id} · {fd(v.from)} to {fd(v.to)}</span><ABadge a={v} /></div>{v.hist.map((h, i) => <div key={i} className="text-xs text-slate-500 ml-3">{fd(h.d)} · {h.who} — {h.t}</div>)}</div>)}</div>
+        <div className="card p-5"><h3 className="font-bold mb-3">Version history</h3>{vs.map(v => <div key={v.id}><div className="flex justify-between text-sm border-t py-2 gap-2 flex-wrap"><span><b>v{v.ver}</b> {v.id} · {fd(v.from)} to {fd(v.to)}</span><ABadge a={v} /></div>{v.hist.map((h, i) => <div key={i} className="text-xs text-slate-500 ml-3">{fd(h.d)}{U.role == 'student' ? '' : ' · ' + h.who} — {h.t}</div>)}</div>)}</div>
       </div>
       <div className="space-y-4">
         <div className="card p-5 text-sm space-y-2"><div className="lbl">Status</div><ABadge a={a} />{a.note ? <div className="text-xs text-slate-500">{a.note}</div> : ''}<div className="lbl pt-2">Beneficiary</div>{r.fn} {r.ln} · {r.uni}<div className="lbl pt-2">Request</div><a className="cursor-pointer" style={{ color: '#AF3485' }} onClick={() => nav('/app/request/' + r.id)}>{r.id}</a><div className="lbl pt-2">Issued</div>{fd(a.issued)}</div>

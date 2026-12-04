@@ -1,10 +1,11 @@
 import React, { useEffect, useRef } from 'react'
 import { I } from '../lib/icons.jsx'
-import { ST, AS, stA } from '../lib/core.js'
+import { ST, AS, stA, STU_STATE, stuState } from '../lib/core.js'
 import { tr } from '../lib/i18n.jsx'
 
 export function Badge({ c, children, className = '' }) { return <span className={`bdg b-${c} ${className}`.trim()}>{children}</span> }
 export function SBadge({ s }) { const x = ST[s] || ['?', 'slate']; return <Badge c={x[1]}>{tr(x[0])}</Badge> }
+export function StuBadge({ r }) { const x = STU_STATE[stuState(r)] || STU_STATE.wait; return <Badge c={x[1]}>{tr(x[0])}</Badge> }
 export function ABadge({ a }) { const s = stA(a), x = AS[s] || AS.active; return <Badge c={x[1]}>{tr(x[0])}</Badge> }
 export function Icon(props) { return <I {...props} /> }
 

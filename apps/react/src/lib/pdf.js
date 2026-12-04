@@ -1,5 +1,5 @@
 import { LG } from '../logos.js'
-import { SV, fd, rq_, vurl, qrU } from './core.js'
+import { SV, fd, rq_, vurl, qrU, sigUrl, signaturesFor } from './core.js'
 import { tr, locale, pdfTxt, pdfFit } from './i18n.jsx'
 
 export async function generatePDFLocal(db, id, toast) {
@@ -50,14 +50,30 @@ export async function generatePDFLocal(db, id, toast) {
     txt(tr('FIN'), M + CW - 6.3, valTop + 18.3, 7.8, 'bold', MUT, 'right'); txt(fdf(a.to), M + CW - 6.3, valTop + 26.5, 13, 'bold', INK, 'right')
     const ly = valTop + 21.2, gh = 10.9; p.setDrawColor(...PLUM); p.setLineWidth(.56); rul(M + 52.9, ly, W / 2 - gh, ly); rul(W / 2 + gh, ly, M + CW - 52.9, ly)
     const dd = Math.max(0, Math.round((new Date(a.to) - new Date(a.from)) / 864e5)), dm = Math.round(dd / 30.44), dur = dm >= 1 ? dm + ' ' + tr('mois') : dd + ' ' + tr('jours'); txt(dur, W / 2, ly + 1.1, 8.6, 'bold', PLUM, 'center')
+    // 4b. AUTHENTICATED SIGNATURES (only when all three approvals exist)
+    const sigs = signaturesFor(r)
+    let verY = valTop + valH + 8.5
+    if (sigs.length === 3) {
+      const sigTop = valTop + valH + 4.5; txt(tr('Authenticated signatures'), M, sigTop + 3, 7.4, 'bold', MUT)
+      const cardH = 22.5, cardY = sigTop + 5.3, gapS = 3.2, cardW = (CW - 2 * gapS) / 3
+      sigs.forEach((s, i) => {
+        const x = M + i * (cardW + gapS)
+        rbox(x, cardY, cardW, cardH, CARD, BORD, 2.2, .22)
+        const qs = 13.2
+        p.addImage(qrU(sigUrl(a, s.key), 3), 'GIF', mx(x + (cardW - qs) / 2, qs), cardY + 2, qs, qs, undefined, 'FAST')
+        txt(tr(s.label), x + cardW / 2, cardY + 18.6, 6.4, 'bold', INK, 'center')
+        txt(fdf(s.date), x + cardW / 2, cardY + 21.2, 5.6, 'normal', MUT, 'center')
+      })
+      verY = cardY + cardH + 5.2
+    }
     // 5. VERIFICATION
-    const verY = valTop + valH + 8.5; txt(tr('VÉRIFICATION'), M, verY, 8.4, 'bold', MUT)
+    txt(tr('VÉRIFICATION'), M, verY, 8.4, 'bold', MUT)
     const url = vurl(a); p.setFont('helvetica', 'normal'); p.setFontSize(fit(url, CW, 8.2)); p.setTextColor(...INK); p.text(url, RTL ? W - M : M, verY + 5.6, { align: RTL ? 'right' : 'left' })
     // 6. DEMO NOTICE
-    const nTop = verY + 11.3, nH = 20.5; rbox(M, nTop, CW, nH, OBG, OB, 3.5, .32)
+    const nTop = verY + 11.3, nH = sigs.length === 3 ? 16.5 : 20.5; rbox(M, nTop, CW, nH, OBG, OB, 3.5, .32)
     txt(tr('DOCUMENT DE DÉMONSTRATION'), M + 5.6, nTop + 7.4, 10.2, 'bold', OI)
     const nl = tr("Signature simulée – ceci n'est pas une autorisation officielle. (Demo document – simulated signature.)")
-    txt(nl, M + 5.6, nTop + 14.1, fit(nl, CW - 11.3, 8.4, 'normal', 7), 'normal', OI)
+    txt(nl, M + 5.6, nTop + nH - 6.4, fit(nl, CW - 11.3, 8.4, 'normal', 7), 'normal', OI)
     // 7. FOOTER
     const fl = nTop + nH + 9.2; p.setDrawColor(...BORD); p.setLineWidth(.25); rul(M, fl, W - M, fl)
     await logoFit(await imgEl(LG.uca), M + 7.8, fl + 13.4, { h: 18.3 })
@@ -88,6 +104,7 @@ const PDF_T_KEYS = {
   verification: 'VÉRIFICATION',
   demoDoc: 'DOCUMENT DE DÉMONSTRATION',
   demoNotice: "Signature simulée – ceci n'est pas une autorisation officielle. (Demo document – simulated signature.)",
+  signatures: 'Authenticated signatures',
   simulatedVisa: 'Visa simulé · CODE 212',
   city: 'Université Cadi Ayyad – Marrakech',
   footerNote: 'Frontend demo — simulated signature and verification.'
@@ -109,6 +126,7 @@ function pdfPayload(db, a) {
     issued: a.issued,
     qr: qrU(vurl(a), 8),
     verification: vurl(a),
+    signatures: signaturesFor(r).map(s => ({ label: tr(s.label), qr: qrU(sigUrl(a, s.key), 4), date: s.date })),
     lang: document.documentElement.lang || 'en',
     vp: !!db.cfg?.vp,
     strings
