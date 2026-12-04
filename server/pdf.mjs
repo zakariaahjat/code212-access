@@ -104,6 +104,10 @@ function template(payload, assets) {
   const locale = rtl ? 'ar-MA-u-nu-latn' : lang === 'fr' ? 'fr-FR' : 'en-GB'
   const t = (key, fallback) => esc(strings[key] ?? fallback)
   const verification = payload.verification || ''
+  const signaturePhoto = s => {
+    if (!s || typeof s.photo !== 'string') return ''
+    return assets[s.photo] || (/^data:image\//i.test(s.photo) ? s.photo : '')
+  }
 
   return `<!doctype html>
 <html lang="${esc(lang)}" dir="${rtl ? 'rtl' : 'ltr'}">
@@ -149,7 +153,9 @@ function template(payload, assets) {
   .signatures{margin-top:5mm;border:.25mm solid #E5E7EB;border-radius:3mm;padding:3mm;display:grid;grid-template-columns:repeat(3,1fr);gap:2.6mm;background:#fff}
   .sig-title{grid-column:1/-1;font-size:8pt;font-weight:700;color:#6B7280;letter-spacing:.1em;text-transform:uppercase;margin-bottom:.4mm}
   .sig-card{text-align:center;border:.2mm solid #F1E4EC;border-radius:2mm;padding:2mm 1.6mm;background:linear-gradient(160deg,#FCFAFC,#F8F3F8)}
-  .sig-card img{width:15.5mm;height:15.5mm;display:block;margin:0 auto 1mm;background:#fff;border-radius:1mm}
+  .sig-media{display:flex;align-items:center;justify-content:center;gap:1.7mm;margin-bottom:1mm}
+  .sig-card img{width:12.4mm;height:12.4mm;display:block;background:#fff;border-radius:1mm}
+  .sig-card img.sig-photo{object-fit:cover;border:.2mm solid #E5D3E0}
   .sig-label{font-size:7.4pt;font-weight:700;color:#111827;line-height:1.3}
   .sig-date{font-size:6.8pt;color:#6B7280;margin-top:.5mm}
   .verification{margin-top:6mm}
@@ -228,11 +234,17 @@ function template(payload, assets) {
 
     ${Array.isArray(signatures) && signatures.length === 3 ? `<div class="signatures">
       <div class="sig-title">${t('signatures', 'Signatures authentifiées')}</div>
-      ${signatures.map(s => `<div class="sig-card">
-        ${s.qr ? `<img src="${esc(s.qr)}" alt="">` : ''}
+      ${signatures.map(s => {
+        const photo = signaturePhoto(s)
+        return `<div class="sig-card">
+        <div class="sig-media">
+          ${photo ? `<img class="sig-photo" src="${esc(photo)}" alt="">` : ''}
+          ${s.qr ? `<img src="${esc(s.qr)}" alt="">` : ''}
+        </div>
         <div class="sig-label">${esc(s.label || '')}</div>
         <div class="sig-date">${esc(date(s.date, locale))}</div>
-      </div>`).join('')}
+      </div>`
+      }).join('')}
     </div>` : ''}
 
     <div class="verification">
@@ -274,7 +286,10 @@ export async function buildPdf(payload = {}) {
     hero: path.join(ROOT, 'assets/hero.jpg'),
     logo: path.join(ROOT, 'assets/l212.png'),
     uca: path.join(ROOT, 'assets/uca.png'),
-    men: path.join(ROOT, 'assets/men.png')
+    men: path.join(ROOT, 'assets/men.png'),
+    'assets/signatory-director.png': path.join(ROOT, 'assets/signatory-director.png'),
+    'assets/signatory-sg.png': path.join(ROOT, 'assets/signatory-sg.png'),
+    'assets/signatory-vp.png': path.join(ROOT, 'assets/signatory-vp.png')
   }
   for (const file of Object.values(assetFiles)) {
     try { await stat(file) } catch { throw new Error(`Missing PDF asset: ${path.relative(ROOT, file)}`) }

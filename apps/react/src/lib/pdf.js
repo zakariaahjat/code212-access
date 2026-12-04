@@ -56,14 +56,16 @@ export async function generatePDFLocal(db, id, toast) {
     if (sigs.length === 3) {
       const sigTop = valTop + valH + 4.5; txt(tr('Authenticated signatures'), M, sigTop + 3, 7.4, 'bold', MUT)
       const cardH = 22.5, cardY = sigTop + 5.3, gapS = 3.2, cardW = (CW - 2 * gapS) / 3
-      sigs.forEach((s, i) => {
+      for (const [i, s] of sigs.entries()) {
         const x = M + i * (cardW + gapS)
         rbox(x, cardY, cardW, cardH, CARD, BORD, 2.2, .22)
-        const qs = 13.2
-        p.addImage(qrU(sigUrl(a, s.key), 3), 'GIF', mx(x + (cardW - qs) / 2, qs), cardY + 2, qs, qs, undefined, 'FAST')
+        const qs = 12.2, gapI = 1.7, pairW = qs * 2 + gapI, pairX = x + (cardW - pairW) / 2, pairY = cardY + 2
+        const photo = await imgEl(s.photo)
+        if (photo) p.addImage(photo, 'PNG', mx(pairX, qs), pairY, qs, qs, undefined, 'FAST')
+        p.addImage(qrU(sigUrl(a, s.key), 3), 'GIF', mx(pairX + qs + gapI, qs), pairY, qs, qs, undefined, 'FAST')
         txt(tr(s.label), x + cardW / 2, cardY + 18.6, 6.4, 'bold', INK, 'center')
         txt(fdf(s.date), x + cardW / 2, cardY + 21.2, 5.6, 'normal', MUT, 'center')
-      })
+      }
       verY = cardY + cardH + 5.2
     }
     // 5. VERIFICATION
@@ -126,7 +128,7 @@ function pdfPayload(db, a) {
     issued: a.issued,
     qr: qrU(vurl(a), 8),
     verification: vurl(a),
-    signatures: signaturesFor(r).map(s => ({ label: tr(s.label), qr: qrU(sigUrl(a, s.key), 4), date: s.date })),
+    signatures: signaturesFor(r).map(s => ({ label: tr(s.label), qr: qrU(sigUrl(a, s.key), 4), date: s.date, photo: s.photo })),
     lang: document.documentElement.lang || 'en',
     vp: !!db.cfg?.vp,
     strings

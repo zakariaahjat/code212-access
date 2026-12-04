@@ -55,9 +55,9 @@ const base = {
   qr,
   verification: 'https://code212-access.vercel.app/#/verify/kkvnsrn3u54tdusaw8gnrbnj',
   signatures: [
-    { label: 'Director Code 212', qr, date: '2025-11-20' },
-    { label: 'Secretary General', qr, date: '2025-11-21' },
-    { label: 'Vice President', qr, date: '2025-11-22' }
+    { label: 'Director Code 212', qr, date: '2025-11-20', photo: 'assets/signatory-director.png' },
+    { label: 'Secretary General', qr, date: '2025-11-21', photo: 'assets/signatory-sg.png' },
+    { label: 'Vice President', qr, date: '2025-11-22', photo: 'assets/signatory-vp.png' }
   ],
   vp: true
 }

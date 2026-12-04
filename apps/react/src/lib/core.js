@@ -106,15 +106,15 @@ export const stuNote = r => stuState(r) == 'done' ? 'Processing is complete.' : 
 /* Official signatories. A signature is valid only when the matching approval transition exists.
    Director approves V212 -> SG, SG approves SG -> VP, VP approves VP -> ISS. */
 export const SIG_ROLES = [
-  { key: 'director', label: 'Director Code 212', ok: h => h.from == 'V212' && ['SG', 'ISS'].includes(h.to) },
-  { key: 'sg', label: 'Secretary General', ok: h => h.from == 'SG' && ['VP', 'ISS'].includes(h.to) },
-  { key: 'vp', label: 'Vice President', ok: h => h.from == 'VP' && h.to == 'ISS' }
+  { key: 'director', label: 'Director Code 212', photo: 'assets/signatory-director.png', ok: h => h.from == 'V212' && ['SG', 'ISS'].includes(h.to) },
+  { key: 'sg', label: 'Secretary General', photo: 'assets/signatory-sg.png', ok: h => h.from == 'SG' && ['VP', 'ISS'].includes(h.to) },
+  { key: 'vp', label: 'Vice President', photo: 'assets/signatory-vp.png', ok: h => h.from == 'VP' && h.to == 'ISS' }
 ];
 export function signaturesFor(r) {
   if (!r || !Array.isArray(r.hist)) return [];
   const out = SIG_ROLES.map(s => {
     const h = r.hist.slice().reverse().find(x => x && s.ok(x));
-    return h ? { key: s.key, label: s.label, date: h.d } : null;
+    return h ? { key: s.key, label: s.label, date: h.d, photo: s.photo } : null;
   });
   return out.every(Boolean) ? out : [];
 }

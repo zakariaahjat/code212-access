@@ -45,6 +45,11 @@ test('student sees a simplified status and three unique signature QR codes', asy
   await expect(sigs).toHaveCount(3)
   const srcs = await sigs.evaluateAll(imgs => imgs.map(i => i.getAttribute('src')))
   expect(new Set(srcs).size).toBe(3)
+  const portraits = page.locator('.cert .sig-photo')
+  await expect(portraits).toHaveCount(3)
+  const portraitSrcs = await portraits.evaluateAll(imgs => imgs.map(i => i.getAttribute('src')))
+  expect(new Set(portraitSrcs).size).toBe(3)
+  expect(await portraits.evaluateAll(imgs => imgs.every(i => i.naturalWidth > 0 && i.naturalWidth === i.naturalHeight))).toBe(true)
   await expect(page.locator('.cert')).not.toContainText('Pr. Rachid Amrani')
 })
 
