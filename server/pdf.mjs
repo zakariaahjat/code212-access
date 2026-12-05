@@ -156,7 +156,7 @@ function template(payload, assets) {
   .validity .value{font-size:12.5pt;font-weight:700;margin-top:1mm;color:#111827}
   .validity .line{flex:1;height:.6mm;background:linear-gradient(90deg,#E9EAF0,#AF3485 22%,#AF3485 78%,#E9EAF0);position:relative;border-radius:99mm}
   .validity .duration{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);background:#fff;border:.4mm solid #AF3485;color:#AF3485;border-radius:99mm;padding:1mm 3mm;font-size:8.4pt;font-weight:700;white-space:nowrap}
-  .signatures{margin-top:5mm;border:.25mm solid #E5E7EB;border-radius:3mm;padding:3mm;display:grid;grid-template-columns:repeat(3,1fr);gap:2.6mm;background:#fff}
+  .signatures{margin-top:5mm;border:.25mm solid #E5E7EB;border-radius:3mm;padding:3mm;display:grid;gap:2.6mm;background:#fff}
   .sig-title{grid-column:1/-1;font-size:8pt;font-weight:700;color:#6B7280;letter-spacing:.1em;text-transform:uppercase;margin-bottom:.4mm}
   .sig-card{text-align:center;border:.2mm solid #F1E4EC;border-radius:2mm;padding:2mm 1.6mm;background:linear-gradient(160deg,#FCFAFC,#F8F3F8)}
   .sig-media{display:flex;align-items:center;justify-content:center;gap:1.7mm;margin-bottom:1mm}
@@ -243,11 +243,11 @@ function template(payload, assets) {
       </div>
     </div>
 
-    ${Array.isArray(signatures) && signatures.length === 3 ? `<div class="signatures">
-      <div class="sig-title">${t('signatures', 'Signatures authentifiées')}</div>
+    ${Array.isArray(signatures) && signatures.length ? `<div class="signatures" style="grid-template-columns:repeat(${signatures.length},1fr)">
+      <div class="sig-title">${t('signatures', 'Signatures authentifiǸes')}</div>
       ${signatures.map(s => `<div class="sig-card">
         <div class="sig-media">
-          ${signatureSvg(s.key)}
+          ${s.image ? `<img class="sig-sign" src="${esc(s.image)}" alt="" style="object-fit:contain">` : `<div class="sig-sign" style="display:flex;align-items:center;justify-content:center;border:.2mm dashed #CBD5E1;border-radius:1mm;font-size:5.5pt;color:#94A3B8;background:#fff">Signature</div>`}
           ${s.qr ? `<img class="sig-qr" src="${esc(s.qr)}" alt="">` : ''}
         </div>
         <div class="sig-label">${esc(s.label || '')}</div>

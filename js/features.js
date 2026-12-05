@@ -82,71 +82,6 @@
     return `<div id="c212tour" class="card tour"><div class="tour-head"><div><b>${T('Quick tour')}</b><span>${T('Four steps to get comfortable with the demo')}</span></div><button class="btn2" onclick="C212_FEATURES.dismissTour()" aria-label="${T('Dismiss tour')}">${I('x', 15)}</button></div><ol>${steps.map((s, i) => `<li><span class="tour-n">${i + 1}</span><div><a onclick="go('${s[2]}')">${T(s[0])}</a><p>${T(s[1])}</p></div></li>`).join('')}</ol></div>`;
   }
 
-  /* ---------- 1. demo scenario switcher ---------- */
-  const SCENARIOS = [
-    ['draft', 'Draft', 'DRAFT'], ['submitted', 'Submitted', 'SUB'], ['review', 'Under review', 'REV'],
-    ['info', 'Needs info', 'CMP'], ['rejected', 'Rejected', 'REJ'], ['issued', 'Issued', 'ISS'],
-    ['expired', 'Expired', 'EXPIRED'], ['suspended', 'Suspended', 'SUSPENDED']
-  ];
-  const HIST = ['SUB', 'REV', 'V212', 'SG', 'VP', 'ISS'];
-  function scenarioRequest() {
-    const student = U.role == 'student' ? U : DB.users.find(u => u.role == 'student');
-    const id = 'ACC-2026-90001';
-    let r = DB.reqs.find(x => x.id == id);
-    if (!r) {
-      r = {
-        id, fn: student.name.split(' ')[0], ln: student.name.split(' ').slice(1).join(' ') || 'Demo', email: student.email,
-        cin: 'AB900001', tel: '+212600000000', dob: '2000-01-01', country: 'Maroc', uni: 'Université Mohammed V',
-        fac: 'Faculté des Sciences', sn: 'E90001', field: 'Informatique', level: 'Master 1', year: '2026/2027',
-        svc: 'both', from: day(-3), to: day(87), reason: 'Scenario preview — academic research access.', project: 'Demo scenario request',
-        lab: '', status: 'SUB', owner: 'Imane Tazi', created: day(-3), upd: day(-3), closed: null,
-        docs: [{ n: 'cin-passport.pdf', kind: 'CIN / Passport', size: '1.1 MB', st: 'ok', obs: '' }, { n: 'student-card.jpg', kind: 'Student card', size: '720 KB', st: 'ok', obs: '' }],
-        hist: [{ d: day(-3), who: student.name, role: 'Student', from: '', to: 'SUB', t: 'Request submitted', vis: 1 }],
-        notes: [], scenario: true
-      };
-      DB.reqs.push(r);
-    } else {
-      r.fn = student.name.split(' ')[0]; r.ln = student.name.split(' ').slice(1).join(' ') || 'Demo';
-      r.email = student.email; r.scenario = true;
-    }
-    return r;
-  }
-  F.scn = function (key) {
-    const s = SCENARIOS.find(x => x[0] == key); if (!s) return;
-    const r = scenarioRequest(), status = s[2];
-    const reqStatus = status == 'EXPIRED' || status == 'SUSPENDED' ? 'ISS' : status;
-    const idx = HIST.indexOf(reqStatus);
-    r.status = reqStatus; r.upd = today(); r.closed = null; r.grant = null; r.owner = 'Imane Tazi';
-    r.hist = [{ d: day(-8), who: r.fn + ' ' + r.ln, role: 'Student', from: '', to: 'SUB', t: 'Request submitted', vis: 1 }];
-    const chain = reqStatus == 'DRAFT' ? [] : reqStatus == 'REJ' ? ['SUB', 'REV', 'V212', 'SG', 'REJ'] : reqStatus == 'CMP' ? ['SUB', 'REV', 'CMP'] : HIST.slice(0, idx + 1);
-    chain.forEach((c, i) => { if (i) r.hist.push({ d: day(-7 + i), who: i % 2 ? 'Imane Tazi' : 'Pr. Rachid Amrani', role: i % 2 ? 'Agent Code 212' : 'Directeur Code 212', from: chain[i - 1], to: c, t: 'Status advanced', vis: 1 }) });
-    r.notes = [];
-    if (status == 'CMP') { r.notes.push({ d: day(-1), who: 'Imane Tazi', t: 'Please upload a legible, valid student card.', vis: 1 }); r.docs[1].st = 'incomplete' }
-    if (status == 'REJ') { r.notes.push({ d: today(), who: 'Secrétaire général UCA', t: 'Hors périmètre académique', vis: 1 }); r.closed = today() }
-    let auth = DB.auths.find(a => a.rid == r.id && a.scenario);
-    if (['ISS', 'EXPIRED', 'SUSPENDED'].includes(status)) r.grant = { svc: r.svc, from: day(-5), to: day(85) };
-    else { r.grant = null; if (auth) { DB.auths = DB.auths.filter(a => a !== auth); auth = null } }
-    if (['ISS', 'EXPIRED', 'SUSPENDED'].includes(status)) {
-      if (!auth) {
-        auth = { id: 'AUT-2026-9001', rid: r.id, token: RND(24), svc: r.svc, from: day(-5), to: day(85), issued: day(-6), st: 'active', ver: 1, note: '', scenario: true, hist: [{ d: day(-6), who: 'Pr. Rachid Amrani', t: 'Authorization issued (v1)' }] };
-        DB.auths.push(auth);
-      }
-      auth.st = status == 'EXPIRED' ? 'expired' : status == 'SUSPENDED' ? 'suspended' : 'active';
-      auth.from = day(-120); auth.to = status == 'EXPIRED' ? day(-15) : day(85);
-      auth.note = status == 'SUSPENDED' ? 'Suspended pending identity check.' : '';
-    }
-    if (status == 'DRAFT') r.status = 'DRAFT';
-    save();
-    log('Demo scenario: ' + s[1], r.id);
-    DD = ''; MD = '';
-    const target = status == 'EXPIRED' || status == 'SUSPENDED' ? '#/app/auth/' + auth.id : '#/app/request/' + r.id;
-    if (location.hash == target) render(); else { go(target); render() }
-    toast('Scenario loaded: ' + s[1]);
-  };
-  function scenarioHTML() {
-    return `<div class="scn"><label class="scn-lbl" for="c212scn">${T('Demo scenario')}</label><select id="c212scn" class="lang-sel scn-sel" aria-label="${T('Demo scenario')}" onchange="C212_FEATURES.scn(this.value)"><option value="">${T('Scenario…')}</option>${SCENARIOS.map(s => `<option value="${s[0]}">${T(s[1])}</option>`).join('')}</select></div>`;
-  }
-
   /* ---------- 2. richer dashboards ---------- */
   const P_PCT = { DRAFT: 8, SUB: 20, REV: 38, CMP: 34, V212: 55, SG: 72, VP: 86, ISS: 100, REJ: 100 };
   function studentPanel() {
@@ -246,7 +181,7 @@
   const shellOrig = window.shell;
   window.shell = function () {
     let html = shellOrig.apply(this, arguments);
-    html = html.replace('<div class="ml-auto flex gap-2 items-center">', '<div class="ml-auto flex gap-2 items-center">' + scenarioHTML() + `<button class="btn2 icon-btn" onclick="C212_FEATURES.toggleTheme()" aria-label="${T('Toggle dark mode')}" title="${T('Toggle dark mode')}">${theme() === 'dark' ? I('sun', 16) : I('moon', 16)}</button>` + `<button class="btn2 icon-btn ${F.maskPII ? 'on' : ''}" onclick="C212_FEATURES.toggleMask()" aria-label="${T('Mask personal data')}" title="${T('Mask personal data')}">${I('eye', 16)}</button>`);
+    html = html.replace('<div class="ml-auto flex gap-2 items-center">', '<div class="ml-auto flex gap-2 items-center">' + `<button class="btn2 icon-btn" onclick="C212_FEATURES.toggleTheme()" aria-label="${T('Toggle dark mode')}" title="${T('Toggle dark mode')}">${theme() === 'dark' ? I('sun', 16) : I('moon', 16)}</button>` + `<button class="btn2 icon-btn ${F.maskPII ? 'on' : ''}" onclick="C212_FEATURES.toggleMask()" aria-label="${T('Mask personal data')}" title="${T('Mask personal data')}">${I('eye', 16)}</button>`);
     html = html.replace('<main class="p-4 lg:p-8">', '<main id="main-content" class="p-4 lg:p-8">');
     html = `<a class="skip-link" href="#main-content">${T('Skip to content')}</a>` + html;
     const consent = LS.getItem(CONSENT_KEY) ? '' : `<div id="c212consent" class="consent" role="region" aria-label="${T('Privacy choices')}"><div><b>${T('Your privacy')}</b><p>${T('This demo stores your requests and files only in this browser. No real account, email or signature is created.')}</p></div><div class="consent-actions"><button class="btn2" onclick="C212_FEATURES.consent('essential')">${T('Essential only')}</button><button class="btn" onclick="C212_FEATURES.consent('accepted')">${T('Accept demo storage')}</button></div></div>`;

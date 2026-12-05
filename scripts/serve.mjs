@@ -7,6 +7,7 @@ import { extname, join, normalize, sep } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { dirname } from 'node:path'
 import { buildPdf, pdfFilename } from '../server/pdf.mjs'
+import notifyHandler from '../api/notify.mjs'
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..')
 const port = Number(process.env.PORT || 4173)
@@ -70,6 +71,16 @@ async function handlePdf(req, res) {
 http.createServer(async (req, res) => {
   let path = decodeURIComponent((req.url || '/').split('?')[0])
   if (path === '/api/pdf' || path === '/api/pdf/') return handlePdf(req, res)
+  if (path === '/api/notify' || path === '/api/notify/') {
+    if (req.method === 'OPTIONS') { res.writeHead(204, { 'access-control-allow-origin': '*', 'access-control-allow-methods': 'POST, OPTIONS', 'access-control-allow-headers': 'Content-Type' }); return res.end() }
+    if (req.method !== 'POST') { res.writeHead(405, {'content-type':'application/json'}); return res.end(JSON.stringify({error:'Method not allowed'})) }
+    const chunks=[]; for await (const c of req) chunks.push(c);
+    try{ req.body = JSON.parse(Buffer.concat(chunks).toString('utf8')||'{}') }catch{ req.body = {} }
+    res.status = (code)=>{ res.statusCode=code; return res }
+    res.setHeader = res.setHeader.bind(res)
+    res.json = (body)=>{ const payload=JSON.stringify(body); if(!res.getHeader('content-type')) res.setHeader('content-type','application/json; charset=utf-8'); res.end(payload); return res }
+    return notifyHandler(req,res)
+  }
   if (path === '/' || path.endsWith('/')) path += 'index.html'
   const file = normalize(join(root, path))
   if (!file.startsWith(root + sep) && file !== root) { res.writeHead(403).end('Forbidden'); return }
