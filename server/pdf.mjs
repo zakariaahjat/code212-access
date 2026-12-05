@@ -9,6 +9,14 @@ const FONT_BOLD = path.join(ROOT, 'assets/fonts/NotoNaskhArabic-Bold.ttf')
 
 let browserPromise = null
 
+/* Demo handwritten signatures (paths traced in a 240x120 box). */
+const SIG_PATHS = {
+  director: ['M16 86c8-22 18-44 30-46 9-1 8 13 1 24-8 12-16 23-10 24 8 1 20-23 34-31 10-6 17-3 17 7 0 11-10 19-17 15-5-3 1-15 12-21 15-8 29-9 38-2 7 6 2 15-5 17-5 2-5-6 3-13 10-9 24-13 36-9 9 3 12 10 20 8 7-2 11-9 18-8 6 1 7 6 6 10', 'M78 94c34 6 74 6 110-6'],
+  sg: ['M18 82c9-20 19-38 29-40 8-1 9 9 3 19-7 12-16 20-16 23 0 4 8 1 17-8 11-11 23-24 33-23 8 1 8 12 1 20-6 7-13 10-16 7-2-2 0-7 5-11 8-6 18-9 27-5 8 4 4 14-2 17', 'M88 78c13 10 33 10 52 2 12-5 20-12 30-12 8 0 14 5 22 3 7-2 11-8 18-7', 'M92 96c40 4 78 2 112-8'],
+  vp: ['M22 84c10-24 24-44 34-43 8 1 5 13-2 23-8 11-15 18-12 20 4 3 19-14 29-24 9-9 19-12 24-8 6 5-1 15-7 18-5 3-6-3-1-9 6-8 16-12 25-9 8 3 9 12 17 12 8 0 14-7 22-5 6 1 9 6 7 11', 'M108 94c28 6 58 4 86-4']
+}
+const signatureSvg = key => `<svg class="sig-sign" viewBox="0 0 240 120" aria-hidden="true" focusable="false"><g fill="none" stroke="#1F2937" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">${(SIG_PATHS[key] || []).map(d => `<path d="${d}"/>`).join('')}</g></svg>`
+
 const esc = value => String(value ?? '')
   .replaceAll('&', '&amp;')
   .replaceAll('<', '&lt;')
@@ -97,18 +105,13 @@ async function getBrowser() {
 
 function template(payload, assets) {
   const {
-    id, rid, ver = 1, token, beneficiary, university, service,
+    id, rid, ver = 1, token, beneficiary, university, photo, service,
     from, to, issued, qr, lang = 'en', vp = true, strings = {}, signatures = []
   } = payload
   const rtl = lang === 'ar'
   const locale = rtl ? 'ar-MA-u-nu-latn' : lang === 'fr' ? 'fr-FR' : 'en-GB'
   const t = (key, fallback) => esc(strings[key] ?? fallback)
   const verification = payload.verification || ''
-  const signaturePhoto = s => {
-    if (!s || typeof s.photo !== 'string') return ''
-    return assets[s.photo] || (/^data:image\//i.test(s.photo) ? s.photo : '')
-  }
-
   return `<!doctype html>
 <html lang="${esc(lang)}" dir="${rtl ? 'rtl' : 'ltr'}">
 <head>
@@ -133,6 +136,9 @@ function template(payload, assets) {
   .body{padding:92mm 14mm 0;position:relative}
   .identity{display:flex;gap:8mm;align-items:stretch}
   .identity-main{flex:1;min-width:0}
+  .identity-head{display:flex;gap:5mm;align-items:flex-start}
+  .student-photo{width:24mm;height:24mm;object-fit:cover;border:.25mm solid #E5E7EB;border-radius:2mm;background:#fff;flex:0 0 auto}
+  .identity-text{flex:1;min-width:0}
   .eyebrow{font-size:8.2pt;font-weight:700;color:#6B7280;letter-spacing:.12em;text-transform:uppercase;margin-bottom:1.5mm}
   .name{font-size:20pt;font-weight:700;line-height:1.25;margin:0 0 1.4mm;color:#111827;overflow-wrap:anywhere}
   .uni{font-size:10.5pt;color:#6B7280;margin:0 0 5mm;overflow-wrap:anywhere}
@@ -154,8 +160,8 @@ function template(payload, assets) {
   .sig-title{grid-column:1/-1;font-size:8pt;font-weight:700;color:#6B7280;letter-spacing:.1em;text-transform:uppercase;margin-bottom:.4mm}
   .sig-card{text-align:center;border:.2mm solid #F1E4EC;border-radius:2mm;padding:2mm 1.6mm;background:linear-gradient(160deg,#FCFAFC,#F8F3F8)}
   .sig-media{display:flex;align-items:center;justify-content:center;gap:1.7mm;margin-bottom:1mm}
-  .sig-card img{width:12.4mm;height:12.4mm;display:block;background:#fff;border-radius:1mm}
-  .sig-card img.sig-photo{object-fit:cover;border:.2mm solid #E5D3E0}
+  .sig-card img.sig-qr{width:12.4mm;height:12.4mm;display:block;background:#fff;border-radius:1mm}
+  .sig-sign{width:14mm;height:7mm;display:block;flex:0 0 auto}
   .sig-label{font-size:7.4pt;font-weight:700;color:#111827;line-height:1.3}
   .sig-date{font-size:6.8pt;color:#6B7280;margin-top:.5mm}
   .verification{margin-top:6mm}
@@ -204,9 +210,14 @@ function template(payload, assets) {
   <section class="body">
     <div class="identity">
       <div class="identity-main">
-        <div class="eyebrow">${t('beneficiary', 'BÉNÉFICIAIRE')}</div>
-        <h2 class="name">${esc(beneficiary)}</h2>
-        <p class="uni">${esc(university)}</p>
+        <div class="identity-head">
+          ${/^data:image\//i.test(photo || '') ? `<img class="student-photo" src="${esc(photo)}" alt="">` : ''}
+          <div class="identity-text">
+            <div class="eyebrow">${t('beneficiary', 'BÉNÉFICIAIRE')}</div>
+            <h2 class="name">${esc(beneficiary)}</h2>
+            <p class="uni">${esc(university)}</p>
+          </div>
+        </div>
         <div class="rows">
           <div class="row"><span class="k">${t('authNo', "N° d'autorisation")}</span><span class="v">${esc(id)} · v${esc(ver)}</span></div>
           <div class="row"><span class="k">${t('requestRef', 'Référence demande')}</span><span class="v">${esc(rid)}</span></div>
@@ -234,17 +245,14 @@ function template(payload, assets) {
 
     ${Array.isArray(signatures) && signatures.length === 3 ? `<div class="signatures">
       <div class="sig-title">${t('signatures', 'Signatures authentifiées')}</div>
-      ${signatures.map(s => {
-        const photo = signaturePhoto(s)
-        return `<div class="sig-card">
+      ${signatures.map(s => `<div class="sig-card">
         <div class="sig-media">
-          ${photo ? `<img class="sig-photo" src="${esc(photo)}" alt="">` : ''}
-          ${s.qr ? `<img src="${esc(s.qr)}" alt="">` : ''}
+          ${signatureSvg(s.key)}
+          ${s.qr ? `<img class="sig-qr" src="${esc(s.qr)}" alt="">` : ''}
         </div>
         <div class="sig-label">${esc(s.label || '')}</div>
         <div class="sig-date">${esc(date(s.date, locale))}</div>
-      </div>`
-      }).join('')}
+      </div>`).join('')}
     </div>` : ''}
 
     <div class="verification">
@@ -286,10 +294,7 @@ export async function buildPdf(payload = {}) {
     hero: path.join(ROOT, 'assets/hero.jpg'),
     logo: path.join(ROOT, 'assets/l212.png'),
     uca: path.join(ROOT, 'assets/uca.png'),
-    men: path.join(ROOT, 'assets/men.png'),
-    'assets/signatory-director.png': path.join(ROOT, 'assets/signatory-director.png'),
-    'assets/signatory-sg.png': path.join(ROOT, 'assets/signatory-sg.png'),
-    'assets/signatory-vp.png': path.join(ROOT, 'assets/signatory-vp.png')
+    men: path.join(ROOT, 'assets/men.png')
   }
   for (const file of Object.values(assetFiles)) {
     try { await stat(file) } catch { throw new Error(`Missing PDF asset: ${path.relative(ROOT, file)}`) }

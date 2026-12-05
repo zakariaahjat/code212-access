@@ -4,20 +4,21 @@ import { Shell, Denied } from '../AppShell.jsx'
 import { I } from '../../lib/icons.jsx'
 import { LG } from '../../logos.js'
 import { useApp } from '../../lib/store.jsx'
-import { SV, fd, stA, rq_, au_, CAN_AUTH, vurl, qrU, sigUrl, signaturesFor, pad, D, TD } from '../../lib/core.js'
+import { SV, fd, stA, rq_, au_, CAN_AUTH, vurl, qrU, sigUrl, sigImg, signaturesFor, pad, D, TD } from '../../lib/core.js'
 import { ABadge } from '../../components/ui.jsx'
 import { generatePDF } from '../../lib/pdf.js'
 
 function CertPreview({ a, r, db }) {
-  const sigs = signaturesFor(r)
+  const sigs = signaturesFor(r), owner = db.users.find(u => u.email == r.email), photo = owner?.photo || ''
   return <div className="cert">
     <div className="flex justify-between items-start gap-3">
       <div className="flex items-center gap-3 flex-wrap"><img src={LG.men} style={{ height: 58 }} /><img src={LG.uca} style={{ height: 58 }} /><img src={LG.mark} style={{ height: 28 }} /></div>
       <img src={qrU(vurl(a), 3)} width="84" height="84" alt="QR" />
     </div>
     <h3 className="font-bold text-center my-3">Autorisation d'accès au Centre Code 212 et/ou à la Bibliothèque numérique</h3>
+    {photo ? <div className="flex justify-center mb-2"><img src={photo} alt="Student photo" className="cert-student-photo" /></div> : null}
     <div className="grid grid-cols-2 gap-x-4 gap-y-1"><b>N° autorisation</b><span>{a.id} (v{a.ver})</span><b>Réf. demande</b><span>{r.id}</span><b>Bénéficiaire</b><span>{r.fn} {r.ln}</span><b>Établissement</b><span>{r.uni}</span><b>Service(s)</b><span>{SV[a.svc]}</span><b>Validité</b><span>{fd(a.from)} to {fd(a.to)}</span><b>Délivrée le</b><span>{fd(a.issued)}</span></div>
-    {sigs.length ? <div className="mt-3 grid grid-cols-3 gap-2 border-t pt-2">{sigs.map(s => <div key={s.key} className="text-center"><div className="sig-media"><img className="sig-photo" src={s.photo} width="52" height="52" alt={`${s.label} profile photo`} /><img src={qrU(sigUrl(a, s.key), 2)} width="52" height="52" alt={s.label} className="sig-qr mx-auto bg-white p-1 rounded border" /></div><div className="text-[9px] font-semibold leading-tight mt-1">{s.label}</div><div className="text-[8px] text-slate-500">{fd(s.date)}</div></div>)}</div> : null}
+    {sigs.length ? <div className="mt-3 grid grid-cols-3 gap-2 border-t pt-2">{sigs.map(s => <div key={s.key} className="text-center"><div className="sig-media"><img src={sigImg(s.key)} alt={`${s.label} signature`} className="sig-sign" /><img src={qrU(sigUrl(a, s.key), 2)} width="52" height="52" alt={s.label} className="sig-qr bg-white p-1 rounded border" /></div><div className="text-[9px] font-semibold leading-tight mt-1">{s.label}</div><div className="text-[8px] text-slate-500">{fd(s.date)}</div></div>)}</div> : null}
     <p className="mt-3 text-[11px] text-slate-500">Usage strictement académique. Respect du règlement intérieur. Vérification : {vurl(a)}<br />Visa: Centre Code 212 · Secrétariat général{db.cfg.vp ? ' · Vice-présidence' : ''} (simulated signature)</p>
   </div>
 }

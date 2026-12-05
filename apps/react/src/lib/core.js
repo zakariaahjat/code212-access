@@ -106,18 +106,40 @@ export const stuNote = r => stuState(r) == 'done' ? 'Processing is complete.' : 
 /* Official signatories. A signature is valid only when the matching approval transition exists.
    Director approves V212 -> SG, SG approves SG -> VP, VP approves VP -> ISS. */
 export const SIG_ROLES = [
-  { key: 'director', label: 'Director Code 212', photo: 'assets/signatory-director.png', ok: h => h.from == 'V212' && ['SG', 'ISS'].includes(h.to) },
-  { key: 'sg', label: 'Secretary General', photo: 'assets/signatory-sg.png', ok: h => h.from == 'SG' && ['VP', 'ISS'].includes(h.to) },
-  { key: 'vp', label: 'Vice President', photo: 'assets/signatory-vp.png', ok: h => h.from == 'VP' && h.to == 'ISS' }
+  { key: 'director', label: 'Director Code 212', ok: h => h.from == 'V212' && ['SG', 'ISS'].includes(h.to) },
+  { key: 'sg', label: 'Secretary General', ok: h => h.from == 'SG' && ['VP', 'ISS'].includes(h.to) },
+  { key: 'vp', label: 'Vice President', ok: h => h.from == 'VP' && h.to == 'ISS' }
 ];
 export function signaturesFor(r) {
   if (!r || !Array.isArray(r.hist)) return [];
   const out = SIG_ROLES.map(s => {
     const h = r.hist.slice().reverse().find(x => x && s.ok(x));
-    return h ? { key: s.key, label: s.label, date: h.d, photo: s.photo } : null;
+    return h ? { key: s.key, label: s.label, date: h.d } : null;
   });
   return out.every(Boolean) ? out : [];
 }
+
+/* Demo handwritten signatures (paths traced in a 240x120 box) shown next to each QR. */
+export const SIG_PATHS = {
+  director: ['M16 86c8-22 18-44 30-46 9-1 8 13 1 24-8 12-16 23-10 24 8 1 20-23 34-31 10-6 17-3 17 7 0 11-10 19-17 15-5-3 1-15 12-21 15-8 29-9 38-2 7 6 2 15-5 17-5 2-5-6 3-13 10-9 24-13 36-9 9 3 12 10 20 8 7-2 11-9 18-8 6 1 7 6 6 10', 'M78 94c34 6 74 6 110-6'],
+  sg: ['M18 82c9-20 19-38 29-40 8-1 9 9 3 19-7 12-16 20-16 23 0 4 8 1 17-8 11-11 23-24 33-23 8 1 8 12 1 20-6 7-13 10-16 7-2-2 0-7 5-11 8-6 18-9 27-5 8 4 4 14-2 17', 'M88 78c13 10 33 10 52 2 12-5 20-12 30-12 8 0 14 5 22 3 7-2 11-8 18-7', 'M92 96c40 4 78 2 112-8'],
+  vp: ['M22 84c10-24 24-44 34-43 8 1 5 13-2 23-8 11-15 18-12 20 4 3 19-14 29-24 9-9 19-12 24-8 6 5-1 15-7 18-5 3-6-3-1-9 6-8 16-12 25-9 8 3 9 12 17 12 8 0 14-7 22-5 6 1 9 6 7 11', 'M108 94c28 6 58 4 86-4']
+};
+export const sigSvg = key => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 120" aria-hidden="true" focusable="false"><g fill="none" stroke="#1F2937" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">${(SIG_PATHS[key] || []).map(d => `<path d="${d}"/>`).join('')}</g></svg>`;
+export const sigImg = key => 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(sigSvg(key));
+export const sigPng = (key, w = 320, h = 160) => {
+  const c = document.createElement('canvas');
+  c.width = w; c.height = h;
+  const g = c.getContext('2d');
+  g.clearRect(0, 0, w, h);
+  g.strokeStyle = '#1F2937';
+  g.lineWidth = 3 * (w / 240);
+  g.lineCap = 'round'; g.lineJoin = 'round';
+  g.save(); g.scale(w / 240, h / 120);
+  for (const d of SIG_PATHS[key] || []) { try { g.stroke(new Path2D(d)) } catch (e) {} }
+  g.restore();
+  return c.toDataURL('image/png');
+};
 export const rq_ = (db, id) => db.reqs.find(r => r.id == id);
 export const au_ = (db, id) => db.auths.find(a => a.id == id);
 export const nm_ = (db, a) => { const r = rq_(db, a.rid); return r ? r.fn + ' ' + r.ln : '' };

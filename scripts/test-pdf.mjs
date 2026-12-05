@@ -48,6 +48,7 @@ const base = {
   token: 'kkvnsrn3u54tdusaw8gnrbnj',
   beneficiary: 'Yassine Alaoui',
   university: 'Université Mohammed V',
+  photo: 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=',
   service: 'Code 212 + Digital Library',
   from: '2026-01-01',
   to: '2027-01-30',
@@ -55,9 +56,9 @@ const base = {
   qr,
   verification: 'https://code212-access.vercel.app/#/verify/kkvnsrn3u54tdusaw8gnrbnj',
   signatures: [
-    { label: 'Director Code 212', qr, date: '2025-11-20', photo: 'assets/signatory-director.png' },
-    { label: 'Secretary General', qr, date: '2025-11-21', photo: 'assets/signatory-sg.png' },
-    { label: 'Vice President', qr, date: '2025-11-22', photo: 'assets/signatory-vp.png' }
+    { key: 'director', label: 'Director Code 212', qr, date: '2025-11-20' },
+    { key: 'sg', label: 'Secretary General', qr, date: '2025-11-21' },
+    { key: 'vp', label: 'Vice President', qr, date: '2025-11-22' }
   ],
   vp: true
 }

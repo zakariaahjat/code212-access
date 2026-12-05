@@ -21,9 +21,10 @@ table{width:100%;border-collapse:collapse}th{text-align:left;font-size:.72rem;co
 .hero{background:linear-gradient(135deg,#1C0B19,#4A1540);color:#fff}.fade{animation:f .25s}@keyframes f{from{opacity:0;transform:translateY(6px)}to{opacity:1}}
 .cert{border:3px double var(--navy);padding:1.2rem;background:#fff;font-size:.82rem}
 .cert .sig-media{display:flex;align-items:center;justify-content:center;gap:6px}
-.cert .sig-photo,.cert .sig-qr{width:52px;height:52px;flex:0 0 auto}
-.cert .sig-photo{object-fit:cover;border-radius:10px;border:1px solid #E5D3E0;background:#fff}
-@media(max-width:480px){.cert .sig-media{gap:4px}.cert .sig-photo,.cert .sig-qr{width:38px;height:38px}}
+.cert .sig-qr{width:52px;height:52px;flex:0 0 auto}
+.cert .sig-sign{width:58px;height:32px;object-fit:contain;flex:0 0 auto}
+.cert .cert-student-photo{width:84px;height:84px;aspect-ratio:1/1;object-fit:cover;border-radius:10px;border:1px solid #E5D3E0;background:#fff}
+@media(max-width:480px){.cert .sig-qr{width:38px;height:38px}.cert .sig-sign{width:42px;height:24px}.cert .cert-student-photo{width:64px;height:64px}}
 details{border-bottom:1px solid var(--bd);padding:.8rem 0}summary{cursor:pointer;font-weight:600}
 
 .btn{background:linear-gradient(135deg,#C8479C,#AF3485 50%,#7E2266);background-size:200% 100%;border:0;position:relative;overflow:hidden}.btn:hover{background:linear-gradient(135deg,#C8479C,#AF3485 50%,#7E2266);background-position:100% 0;transform:translateY(-1px);box-shadow:0 8px 22px -6px #AF3485aa}.btn:active,.btn2:active,.btn3:active{transform:scale(.97)}

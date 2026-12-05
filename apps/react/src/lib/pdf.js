@@ -1,5 +1,5 @@
 import { LG } from '../logos.js'
-import { SV, fd, rq_, vurl, qrU, sigUrl, signaturesFor } from './core.js'
+import { SV, fd, rq_, vurl, qrU, sigUrl, sigPng, signaturesFor } from './core.js'
 import { tr, locale, pdfTxt, pdfFit } from './i18n.jsx'
 
 export async function generatePDFLocal(db, id, toast) {
@@ -7,7 +7,7 @@ export async function generatePDFLocal(db, id, toast) {
   const a = db.auths.find(x => x.id == id)
   if (!a) return toast('Authorization not found', 1)
   try {
-    const r = rq_(db, a.rid), p = new window.jspdf.jsPDF({ unit: 'mm', format: 'a4' })
+    const r = rq_(db, a.rid), owner = db.users.find(u => u.email == r.email), uphoto = owner?.photo || '', p = new window.jspdf.jsPDF({ unit: 'mm', format: 'a4' })
     const W = 210, H = 297, M = 15.5, CW = W - 2 * M, BH = 88.2
     const fdf = d => d ? new Date(d + 'T00:00:00').toLocaleDateString(locale(), { day: '2-digit', month: 'long', year: 'numeric' }) : '—'
     const DARK = [28, 10, 26], PLUM = [160, 42, 120], INK = [31, 41, 55], MUT = [107, 114, 128], BORD = [229, 231, 235], GREEN = [21, 128, 61], CARD = [250, 247, 250], OBG = [255, 247, 237], OB = [253, 186, 116], OI = [154, 52, 18]
@@ -34,9 +34,17 @@ export async function generatePDFLocal(db, id, toast) {
     p.setFillColor(...PLUM); p.rect(0, BH - 1.4, W, 1.4, 'F')
     // 2/3. IDENTITY + QR
     const top = BH + 9.2, leftW = 112, gap = 8.5, rightX = M + leftW + gap, rightW = CW - leftW - gap
-    txt(tr('BÉNÉFICIAIRE'), M, top + 3.5, 8.4, 'bold', MUT)
-    txt(r.fn + ' ' + r.ln, M, top + 12.7, 22, 'bold', INK)
-    txt(r.uni, M, top + 19.1, 10.2, 'normal', MUT)
+    const idX = uphoto ? M + 26 : M
+    txt(tr('BÉNÉFICIAIRE'), idX, top + 3.5, 8.4, 'bold', MUT)
+    txt(r.fn + ' ' + r.ln, idX, top + 12.7, 22, 'bold', INK)
+    txt(r.uni, idX, top + 19.1, 10.2, 'normal', MUT)
+    if (uphoto) {
+      const ui = await imgEl(uphoto)
+      if (ui) {
+        try { p.addImage(ui, uphoto.startsWith('data:image/png') ? 'PNG' : 'JPEG', mx(M, 22), top + 1, 22, 22, undefined, 'FAST') } catch (e) { console.warn('student photo skipped', e) }
+        p.setDrawColor(...BORD); p.setLineWidth(.25); p.rect(mx(M, 22), top + 1, 22, 22)
+      }
+    }
     const rows = [[tr("N° d'autorisation"), a.id + ' (v' + a.ver + ')'], [tr('Référence demande'), r.id], [tr('Service(s)'), tr(SV[a.svc])], [tr('Délivrée le'), fdf(a.issued)]]
     let ry = top + 27.2; const rh = 9.5; p.setDrawColor(...BORD); p.setLineWidth(.21)
     rows.forEach(([k, v]) => { txt(k, M, ry + 6, 8.8, 'normal', MUT); txt(v, M + 46.6, ry + 6, 9.4, 'bold', INK); rul(M, ry + 8.5, M + leftW, ry + 8.5); ry += rh })
@@ -59,10 +67,9 @@ export async function generatePDFLocal(db, id, toast) {
       for (const [i, s] of sigs.entries()) {
         const x = M + i * (cardW + gapS)
         rbox(x, cardY, cardW, cardH, CARD, BORD, 2.2, .22)
-        const qs = 12.2, gapI = 1.7, pairW = qs * 2 + gapI, pairX = x + (cardW - pairW) / 2, pairY = cardY + 2
-        const photo = await imgEl(s.photo)
-        if (photo) p.addImage(photo, 'PNG', mx(pairX, qs), pairY, qs, qs, undefined, 'FAST')
-        p.addImage(qrU(sigUrl(a, s.key), 3), 'GIF', mx(pairX + qs + gapI, qs), pairY, qs, qs, undefined, 'FAST')
+        const qs = 12.4, sw = 14, sh = 7, gapI = 1.7, pairW = sw + gapI + qs, pairX = x + (cardW - pairW) / 2, pairY = cardY + 2
+        p.addImage(sigPng(s.key), 'PNG', mx(pairX, sw), pairY + (qs - sh) / 2, sw, sh, undefined, 'FAST')
+        p.addImage(qrU(sigUrl(a, s.key), 3), 'GIF', mx(pairX + sw + gapI, qs), pairY, qs, qs, undefined, 'FAST')
         txt(tr(s.label), x + cardW / 2, cardY + 18.6, 6.4, 'bold', INK, 'center')
         txt(fdf(s.date), x + cardW / 2, cardY + 21.2, 5.6, 'normal', MUT, 'center')
       }
@@ -122,13 +129,14 @@ function pdfPayload(db, a) {
     token: a.token,
     beneficiary: `${r.fn || ''} ${r.ln || ''}`.trim(),
     university: r.uni || '',
+    photo: (db.users.find(u => u.email == r.email) || {}).photo || '',
     service: tr(SV[a.svc]),
     from: a.from,
     to: a.to,
     issued: a.issued,
     qr: qrU(vurl(a), 8),
     verification: vurl(a),
-    signatures: signaturesFor(r).map(s => ({ label: tr(s.label), qr: qrU(sigUrl(a, s.key), 4), date: s.date, photo: s.photo })),
+    signatures: signaturesFor(r).map(s => ({ key: s.key, label: tr(s.label), qr: qrU(sigUrl(a, s.key), 4), date: s.date })),
     lang: document.documentElement.lang || 'en',
     vp: !!db.cfg?.vp,
     strings
